@@ -1,3 +1,6 @@
 # Python Games
 
-Offline D335 Python practice games. Open the site in Safari on iPhone or iPad, wait for "Ready offline", then Share → Add to Home Screen.
+Offline D335 Python practice games.
+
+- **iPhone / iPad:** open https://samanderswork-tech.github.io/CodingGames/ in Safari, wait for "Ready offline", then Share → Add to Home Screen.
+- **Windows / Mac:** download [python-games-computer.zip](https://samanderswork-tech.github.io/CodingGames/download/python-games-computer.zip), unzip it, and double-click `Python Games.html`. Works without internet.
