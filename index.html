@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python Games</title>
+<meta name="theme-color" content="#2a1650">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Python Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Nunito,system-ui,-apple-system,sans-serif;color:#f6eefc;
+background:linear-gradient(170deg,#1c1038 0%,#3a1c71 55%,#7a3a6e 100%) fixed;
+padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+main{max-width:860px;margin:0 auto}
+h1{font-family:Fredoka,Nunito,sans-serif;font-size:30px;margin:4px 0 2px}
+.sub{opacity:.8;margin:0 0 14px;font-size:15px}
+#status{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:8px}
+#status .dot{width:12px;height:12px;border-radius:50%;background:#f2c14e;flex:none}
+#status.ok .dot{background:#5fe3a1}
+#status.bad .dot{background:#ff7a7a}
+.bar{height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:#f2c14e;transition:width .2s}
+h2{font-family:Fredoka,Nunito,sans-serif;font-size:19px;margin:22px 0 10px;color:#ffd666}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+a.card{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:rgba(18,10,40,.55);
+border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px;min-height:84px;-webkit-tap-highlight-color:transparent}
+a.card:active{transform:scale(.98);background:rgba(18,10,40,.75)}
+.emo{font-size:34px;width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;
+background:rgba(255,255,255,.09);border-radius:14px}
+.t{font-weight:800;font-size:16px}
+.b{font-size:13.5px;opacity:.78;margin-top:2px}
+details{margin-top:26px;background:rgba(255,255,255,.06);border-radius:14px;padding:10px 14px;font-size:14px}
+summary{font-weight:800;cursor:pointer}
+details p,details li{line-height:1.45}
+</style>
+</head>
+<body>
+<main>
+<h1>Python Games</h1>
+<p class="sub">D335 practice that works without internet.</p>
+<div id="status"><span class="dot"></span><div style="flex:1"><div id="msg">Checking offline storage...</div><div class="bar" id="bar" hidden><i></i></div></div></div>
+<h2>Write real Python</h2>
+<div class="grid"><a class="card" href="games/dungeon-of-python.html"><span class="emo">🐉</span><span><div class="t">Dungeon of Python</div><div class="b">Write real Python to clear 63 dungeon missions.</div></span></a><a class="card" href="games/bakery-rush.html"><span class="emo">🧁</span><span><div class="t">Python Bakery Rush</div><div class="b">The same 63 missions, baked into bakery orders.</div></span></a><a class="card" href="games/flight-school.html"><span class="emo">🚀</span><span><div class="t">Python Flight School</div><div class="b">The same 63 missions, out in space.</div></span></a></div>
+<h2>Step by step</h2>
+<div class="grid"><a class="card" href="games/order-up.html"><span class="emo">🥐</span><span><div class="t">Order Up! Control Flow</div><div class="b">if, elif, for and while, one small step at a time.</div></span></a><a class="card" href="games/pantry-modules.html"><span class="emo">🫙</span><span><div class="t">Order Up! Pantry Modules</div><div class="b">import, math, random, files and csv, step by step.</div></span></a></div>
+<h2>Memorize and review</h2>
+<div class="grid"><a class="card" href="games/spellseed-farm.html"><span class="emo">🌱</span><span><div class="t">Spellseed Farm</div><div class="b">Grow 106 Python spells into your grimoire.</div></span></a><a class="card" href="games/codeling-trails.html"><span class="emo">🐾</span><span><div class="t">Codeling Trails: Python</div><div class="b">Collect and evolve creatures with D335 cards.</div></span></a><a class="card" href="games/bake-shop.html"><span class="emo">🎂</span><span><div class="t">Python Bake Shop</div><div class="b">Bake D335 cards from dough to blue ribbon.</div></span></a><a class="card" href="games/crystal-arcana.html"><span class="emo">🔮</span><span><div class="t">Crystal Arcana: Python</div><div class="b">Charge tarot-style D335 cards with crystals.</div></span></a></div>
+<details>
+<summary>Put this on your Home Screen</summary>
+<ol>
+<li>Open this page in <b>Safari</b> and wait for the green "Ready offline" light above.</li>
+<li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+<li>Open <b>Python Games</b> from the Home Screen icon. It works in airplane mode.</li>
+</ol>
+<p>Each game saves progress on this device only. The Home Screen app keeps its own save, separate from Safari and from the claude.ai versions. In the Home Screen app, tap the ⌂ tab on the right edge of a game to come back here.</p>
+</details>
+</main>
+<script>
+var FILES = 50, st = document.getElementById('status'), msg = document.getElementById('msg'), bar = document.getElementById('bar');
+function ok(){st.className='ok';msg.textContent='Ready offline: all 9 games are saved on this device.';bar.hidden=true}
+function bad(t){st.className='bad';msg.textContent=t}
+if(!('serviceWorker' in navigator)){bad('This browser can\'t save the games for offline use. Try Safari.')}
+else{
+  navigator.serviceWorker.addEventListener('message',function(e){
+    var d=e.data||{};
+    if(d.type==='progress'){bar.hidden=false;bar.firstChild.style.width=Math.round(100*d.done/d.total)+'%';msg.textContent='Saving games for offline use... '+d.done+' of '+d.total}
+    if(d.type==='ready')ok();
+    if(d.type==='error')bad('Download stopped. Keep this page open with internet and reload.');
+  });
+  navigator.serviceWorker.register('sw.js').then(function(){
+    return navigator.serviceWorker.ready;
+  }).then(function(reg){
+    reg.active && reg.active.postMessage({type:'check'});
+  }).catch(function(){bad('Offline saving is not available here.')});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+}
+</script>
+</body>
+</html>

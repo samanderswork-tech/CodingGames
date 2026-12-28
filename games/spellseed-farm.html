@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spellseed Farm</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE: a cozy witch's garden at night; warm, playful, never preachy.
+   IDEA: a moonlit farm where every Python command is a seed you grow by remembering it.
+   PICTURE: the garden beds themselves, crops drawn in SVG that grow through 5 stages.
+   COLOUR and TYPE: pine-night ground, soil brown beds, leaf green, pink spell glow, gold coins; Grenze Gotisch title, Nunito body, JetBrains Mono code.
+   LAYOUT: stats bar, garden left and spell table right (stacked on narrow screens), shop and grimoire as tabs. */
+:root{color-scheme:dark;--bg:#0f1f1d;--panel:#172d29;--panel2:#1f3a34;--ink:#eef3e6;--mut:#a9bdb2;--line:#2e4d45;--glow:#ff8fc8;--gold:#ffd46b;--leaf:#7fcf63;--soil:#3b2619;--soil2:#5a3a25;--bad:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 500px at 80% -10%,#21423a 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,16px) 10px}
+h1{font:600 clamp(34px,5vw,48px)/1.05 "Grenze Gotisch",Georgia,serif;margin:0;letter-spacing:.5px}
+.sub{color:var(--mut);margin:2px 0 0;font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.stat b{color:var(--gold)}
+.tabs{display:flex;gap:6px;padding:0 max(4vw,16px);overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;font-weight:800;color:var(--mut);flex:none}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--glow)}
+main{padding:16px max(4vw,16px) 48px;max-width:1300px;margin:0 auto}
+.view[hidden]{display:none}
+.farm{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.farm{grid-template-columns:minmax(0,1fr)}}
+.field{background:linear-gradient(#1b3a2d,#163126);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;box-shadow:inset 0 0 60px #0006}
+@media(max-width:520px){.field{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}}
+.plot{position:relative;background:linear-gradient(var(--soil2),var(--soil));border:2px solid #6b4730;border-radius:14px;padding:4px 4px 8px;display:flex;flex-direction:column;align-items:center;min-height:44px;text-align:center;transition:transform .15s}
+.plot:hover{transform:translateY(-2px)}
+.plot svg{width:100%;height:auto;aspect-ratio:1;display:block}
+.plot .nm{font:700 12px/1.2 "JetBrains Mono",monospace;color:#f3e7d6;overflow-wrap:anywhere;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.pips{display:flex;gap:3px;margin-top:4px}.pips i{width:8px;height:8px;border-radius:50%;background:#2a1a10;border:1px solid #8a6648}.pips i.on{background:var(--leaf);border-color:var(--leaf)}
+.plot.ready{border-color:var(--gold);box-shadow:0 0 18px #ffd46b55}
+.plot.ready::after{content:"Harvest!";position:absolute;top:6px;left:50%;transform:translateX(-50%);background:var(--gold);color:#2a1a10;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px}
+.plot.now{border-color:var(--glow);box-shadow:0 0 20px #ff8fc866}
+.plot.empty{opacity:.6;cursor:default}
+.plot.wilt{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.plot.grow svg{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.plot.wilt,.plot.grow svg{animation:none}.plot{transition:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{font:600 30px/1.1 "Grenze Gotisch",Georgia,serif;margin:0 0 8px}
+.kind{color:var(--glow);font-weight:800;font-size:14px;margin:0 0 4px}
+.prompt{font-size:18px;font-weight:700;margin:4px 0 12px}
+pre{background:#0b1715;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto;font-size:15px;line-height:1.45;white-space:pre}
+.syn{font:700 20px/1.3 "JetBrains Mono",monospace;color:#ffe3f1;overflow-wrap:anywhere}
+.files{font-size:14px;color:var(--mut);margin:4px 0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+.opt:hover{border-color:#5e8b7f}
+.opt .n{flex:none;width:24px;height:24px;border-radius:50%;background:#0b1715;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--mut)}
+.opt pre{margin:0;padding:6px 8px;flex:1}
+.opt.right{border-color:var(--leaf);background:#24452d}.opt.wrong{border-color:var(--bad);background:#4a2420}
+.opt[disabled]{cursor:default}
+.btn{background:var(--glow);color:#2b0f1e;border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:800}
+.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.line{min-height:56px;background:#0b1715;border:2px dashed #3f6a5f;border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.line:empty::before{content:"Tap the runes below in order";color:var(--mut);font-size:14px}
+.chip{font:700 16px "JetBrains Mono",monospace;background:#2b4a42;border:1px solid #4d7a6d;border-radius:8px;padding:6px 10px;min-height:40px;min-width:40px}
+.chip.used{visibility:hidden}
+.pool{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.blank{font:16px "JetBrains Mono",monospace;background:#0b1715;color:var(--ink);border:2px solid #4d7a6d;border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.fb{margin-top:14px;border-radius:14px;padding:14px;border:2px solid}
+.fb.ok{border-color:var(--leaf);background:#1d3a26}.fb.no{border-color:var(--bad);background:#3a1f1c}
+.fb p{margin:0 0 6px}
+.prog{display:flex;gap:4px;margin:0 0 10px}.prog i{flex:1;height:6px;border-radius:4px;background:#0b1715}.prog i.r{background:var(--leaf)}.prog i.w{background:var(--bad)}.prog i.c{background:var(--glow)}
+.legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mut);margin:12px 0}
+.legend svg{width:100%;height:auto;aspect-ratio:1}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pack{display:flex;flex-direction:column;gap:6px}
+.pack svg{width:96px;height:96px;flex:none}
+.pack .top2{display:flex;gap:12px;align-items:center}
+.pack h3{margin:0;font-size:19px}
+.muted{color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;background:#0b1715;white-space:nowrap}
+.tag.m{color:var(--gold)}.tag.g{color:var(--leaf)}
+.search{width:100%;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0b1715;color:var(--ink);min-height:44px}
+details.bk{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:12px}
+details.bk summary{padding:12px 16px;cursor:pointer;font-weight:800;font-size:18px;min-height:44px}
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;padding:0 14px 14px}
+.entry{background:var(--panel2);border-radius:12px;padding:12px}
+.entry .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.entry code.n2{font-weight:700;font-size:16px;color:#ffe3f1}
+.entry p{margin:6px 0}
+.entry pre{font-size:13.5px}
+.outl{font-size:13px;color:var(--mut);font-weight:800;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#2a1a10;font-weight:800;padding:10px 18px;border-radius:999px;box-shadow:0 6px 24px #0008;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+</style>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+</head>
+<body>
+<header class="top">
+  <div><h1>Spellseed Farm</h1><p class="sub">Every Python command is a seed. Remember it four times and it blooms.</p></div>
+  <div class="stats" aria-live="polite">
+    <span class="stat">Gold <b id="sGold">0</b></span>
+    <span class="stat">Day <b id="sDay">1</b></span>
+    <span class="stat">Mastered <b id="sMast">0</b></span>
+    <span class="stat">Streak <b id="sStreak">0</b></span>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-v="garden" aria-selected="true">Garden</button>
+  <button class="tab" role="tab" data-v="shop" aria-selected="false">Seed shop</button>
+  <button class="tab" role="tab" data-v="book" aria-selected="false">Grimoire</button>
+</nav>
+<main>
+  <section class="view" id="v-garden">
+    <div class="farm">
+      <div class="field" id="field" aria-label="Your garden"></div>
+      <div class="card" id="panel"></div>
+    </div>
+  </section>
+  <section class="view" id="v-shop" hidden>
+    <p class="muted">Each seed packet holds one Python topic. Buying a packet adds its spells to your seed bag, and they get planted as beds open up. Pick the topics you struggle with first.</p>
+    <div class="shop" id="shop"></div>
+  </section>
+  <section class="view" id="v-book" hidden>
+    <div class="row" style="margin-top:0">
+      <input class="search" id="q" type="search" placeholder="Search spells, like split or except" aria-label="Search spells" style="flex:1 1 240px">
+      <button class="btn" id="review">Moonlight review</button>
+    </div>
+    <p class="note">Moonlight review quizzes spells you have already mastered. Forget one and it goes back to your seed bag to regrow. Every spell is listed here as a cheat sheet, even ones you have not bought yet.</p>
+    <div id="book"></div>
+    <div class="row"><button class="btn alt" id="reset">Start a new farm</button></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const CARDS = [{"p": 0, "n": "print()", "s": "print(value, ...)", "d": "Shows values on the screen, with a space between them, then starts a new line", "ex": "print(\"Mint\", 3)", "o": "Mint 3", "w": ["Mint3", "\"Mint\" 3", "Mint, 3"], "k": "print"}, {"p": 0, "n": "input()", "s": "variable = input()", "d": "Waits for the user to type a line, and returns it as a string (str)", "ex": "name = input()\nprint(\"Hi\", name)", "o": "Hi Sage", "w": ["Hi name", "Hi\nSage", "Sage"], "inp": "Sage", "l": "name = input()", "k": "input"}, {"p": 0, "n": "= (assign)", "s": "name = value", "d": "Stores a value in a variable: the right side goes into the name on the left", "ex": "seeds = 5\nseeds = seeds + 2\nprint(seeds)", "o": "7", "w": ["5", "52", "seeds + 2"], "l": "seeds = seeds + 2", "k": "=", "bg": "Store seeds + 2 back into seeds"}, {"p": 0, "n": "# comment", "s": "# note to yourself", "d": "Starts a comment: Python ignores the rest of the line", "ex": "# water the crops\nprint(\"done\")  # finished", "o": "done", "w": ["water the crops\ndone", "done  # finished", "# water the crops\ndone"], "l": "print(\"done\")  # finished", "k": "#"}, {"p": 0, "n": "type()", "s": "type(value)", "d": "Gives back the data type of a value, like int, float, str or list", "ex": "print(type(7))", "o": "<class 'int'>", "w": ["int", "7", "<class 'str'>"], "k": "type"}, {"p": 0, "n": "type().__name__", "s": "type(value).__name__", "d": "Gives just the type's name as plain text, like 'list'", "ex": "x = [1, 2]\nprint(type(x).__name__)", "o": "list", "w": ["<class 'list'>", "[1, 2]", "tuple"], "l": "print(type(x).__name__)", "k": "__name__"}, {"p": 0, "n": "int()", "s": "int(value)", "d": "Converts to a whole number. From a float it cuts off the decimals (no rounding)", "ex": "print(int(\"42\") + 1)\nprint(int(7.9))", "o": "43\n7", "w": ["421\n8", "43\n8", "42 1\n7.9"], "l": "print(int(\"42\") + 1)", "k": "int"}, {"p": 0, "n": "float()", "s": "float(value)", "d": "Converts to a decimal number (float)", "ex": "print(float(\"2.5\") * 2)\nprint(float(3))", "o": "5.0\n3.0", "w": ["5\n3", "2.52.5\n3.0", "5.0\n3"], "l": "print(float(\"2.5\") * 2)", "k": "float"}, {"p": 0, "n": "str()", "s": "str(value)", "d": "Converts a value to text, so it can be joined to other strings with +", "ex": "age = 9\nprint(\"Age: \" + str(age))", "o": "Age: 9", "w": ["Age: age", "TypeError", "Age:9"], "l": "print(\"Age: \" + str(age))", "k": "str"}, {"p": 0, "n": "f-string", "s": "f\"text {name} text\"", "d": "Builds a string with values plugged into the { } slots", "ex": "crop = \"kale\"\nqty = 3\nprint(f\"{qty} bunches of {crop}\")", "o": "3 bunches of kale", "w": ["{qty} bunches of {crop}", "qty bunches of crop", "3 bunches of crop"], "l": "print(f\"{qty} bunches of {crop}\")", "k": "f", "b": "print(___\"{qty} bunches of {crop}\")", "bg": "Turn the string into an f-string"}, {"p": 0, "n": ":.2f", "s": "f\"{number:.2f}\"", "d": "Formats a number with exactly 2 decimal places (it rounds)", "ex": "total = 12.5\nprint(f\"${total:.2f}\")", "o": "$12.50", "w": ["$12.5", "$13", "$12.50f"], "l": "print(f\"${total:.2f}\")", "k": ".2f", "b": "print(f\"${total:___}\")", "bg": "Show total with 2 decimal places"}, {"p": 0, "n": "end=", "s": "print(value, end=\"...\")", "d": "Changes what print() puts at the end, instead of a new line", "ex": "print(\"A\", end=\"-\")\nprint(\"B\")", "o": "A-B", "w": ["A\nB", "A-\nB", "A B"], "l": "print(\"A\", end=\"-\")", "k": "end"}, {"p": 0, "n": "sep=", "s": "print(a, b, sep=\"...\")", "d": "Changes what print() puts between the values, instead of a space", "ex": "print(1, 2, 3, sep=\", \")", "o": "1, 2, 3", "w": ["1 2 3", "123", "1, 2, 3, "], "k": "sep"}, {"p": 1, "n": "+ (strings)", "s": "text + text", "d": "Joins two strings end to end (concatenation)", "ex": "print(\"moon\" + \"beam\")", "o": "moonbeam", "w": ["moon beam", "moon+beam", "TypeError"], "k": "+"}, {"p": 1, "n": "* (strings)", "s": "text * number", "d": "Repeats a string that many times", "ex": "print(\"ha\" * 3)", "o": "hahaha", "w": ["ha3", "ha ha ha", "ha*3"], "k": "*"}, {"p": 1, "n": "/", "s": "a / b", "d": "Divides, and always gives a float (decimal) answer", "ex": "print(7 / 2)\nprint(8 / 2)", "o": "3.5\n4.0", "w": ["3\n4", "3.5\n4", "3\n4.0"], "l": "print(7 / 2)", "k": "/"}, {"p": 1, "n": "//", "s": "a // b", "d": "Floor division: divides and throws away the remainder (whole number answer)", "ex": "print(17 // 5)", "o": "3", "w": ["3.4", "2", "4"], "k": "//"}, {"p": 1, "n": "%", "s": "a % b", "d": "Modulo: gives the remainder left over after dividing", "ex": "print(17 % 5)", "o": "2", "w": ["3", "3.4", "0.17"], "k": "%"}, {"p": 1, "n": "**", "s": "a ** b", "d": "Raises a number to a power (exponent)", "ex": "print(2 ** 5)", "o": "32", "w": ["10", "25", "7"], "k": "**"}, {"p": 1, "n": "+=", "s": "name += value", "d": "Adds to a variable and stores the result back in it", "ex": "gold = 10\ngold += 5\nprint(gold)", "o": "15", "w": ["10", "5", "105"], "l": "gold += 5", "k": "+="}, {"p": 1, "n": "==", "s": "a == b", "d": "Compares two values: True if they are equal (one = assigns, two == compares)", "ex": "print(3 == 3.0)\nprint(\"a\" == \"A\")", "o": "True\nFalse", "w": ["False\nFalse", "True\nTrue", "False\nTrue"], "l": "print(3 == 3.0)", "k": "=="}, {"p": 1, "n": "!=", "s": "a != b", "d": "Not equal: True if the two values are different", "ex": "print(5 != 4)", "o": "True", "w": ["False", "1", "5 != 4"], "k": "!="}, {"p": 1, "n": "and / or", "s": "a and b,  a or b", "d": "and is True only if both sides are True; or is True if at least one side is", "ex": "print(True and False)\nprint(True or False)", "o": "False\nTrue", "w": ["True\nFalse", "False\nFalse", "True\nTrue"], "l": "print(True and False)", "k": "and"}, {"p": 1, "n": "not", "s": "not value", "d": "Flips a boolean: True becomes False and False becomes True", "ex": "ripe = False\nprint(not ripe)", "o": "True", "w": ["False", "not ripe", "None"], "l": "print(not ripe)", "k": "not"}, {"p": 1, "n": "in", "s": "item in collection", "d": "Checks if something is inside a string, list or dict (gives True or False)", "ex": "print(\"an\" in \"banana\")\nprint(4 in [1, 2, 3])", "o": "True\nFalse", "w": ["False\nFalse", "True\nTrue", "1\nFalse"], "l": "print(\"an\" in \"banana\")", "k": "in"}, {"p": 1, "n": "round()", "s": "round(number, places)", "d": "Rounds a number to that many decimal places", "ex": "print(round(3.14159, 2))", "o": "3.14", "w": ["3.15", "3", "3.14159"], "k": "round"}, {"p": 1, "n": "order of operations", "s": "2 + 3 * 4", "d": "* / // % ** happen before + and -, unless you use ( )", "ex": "print(2 + 3 * 4)\nprint((2 + 3) * 4)", "o": "14\n20", "w": ["20\n20", "14\n14", "20\n14"], "l": "print((2 + 3) * 4)", "k": "(", "b": "print(___2 + 3) * 4)", "bg": "Make the + happen first"}, {"p": 2, "n": "len()", "s": "len(thing)", "d": "Counts how many items are in a string, list or dict", "ex": "print(len(\"garden\"))", "o": "6", "w": ["5", "7", "garden"], "k": "len"}, {"p": 2, "n": "s[0] / s[-1]", "s": "text[index]", "d": "Gets one character by position: 0 is the first, -1 is the last", "ex": "w = \"spell\"\nprint(w[0], w[-1])", "o": "s l", "w": ["p l", "s e", "sl"], "l": "print(w[0], w[-1])", "k": "-1", "b": "print(w[0], w[___])", "bg": "Print the first and the LAST letter"}, {"p": 2, "n": "slicing", "s": "text[start:stop]", "d": "Takes a slice from start up to, but NOT including, stop", "ex": "sid = \"123456789\"\nprint(sid[0:3], sid[3:5], sid[5:])", "o": "123 45 6789", "w": ["1234 456 56789", "123 456 6789", "012 34 5678"], "l": "first = sid[0:3]", "k": ":", "bg": "Slice the first 3 characters"}, {"p": 2, "n": "[::-1]", "s": "text[::-1]", "d": "Reverses a string or a list (a slice that steps backwards)", "ex": "print(\"stressed\"[::-1])", "o": "desserts", "w": ["stressed", "dessert", "d"], "k": "::-1", "b": "print(\"stressed\"[___])", "bg": "Reverse the word"}, {"p": 2, "n": ".upper() / .lower()", "s": "text.upper()", "d": "Gives a copy in ALL CAPS (upper) or all lowercase (lower)", "ex": "print(\"Mint\".upper(), \"Mint\".lower())", "o": "MINT mint", "w": ["Mint mint", "MINT MINT", "mINT Mint"], "l": "print(\"Mint\".upper())", "k": "upper", "bg": "Print MINT in all caps"}, {"p": 2, "n": ".title()", "s": "text.title()", "d": "Gives a copy with the first letter of each word capitalized", "ex": "print(\"golden apple pie\".title())", "o": "Golden Apple Pie", "w": ["Golden apple pie", "GOLDEN APPLE PIE", "golden Apple Pie"], "k": "title"}, {"p": 2, "n": ".strip()", "s": "text.strip()", "d": "Gives a copy with spaces and newlines removed from both ends", "ex": "print(\"[\" + \"  sage \\n\".strip() + \"]\")", "o": "[sage]", "w": ["[  sage ]", "[sage ]", "[ sage ]"], "l": "word = line.strip()", "k": "strip"}, {"p": 2, "n": ".split()", "s": "text.split(sep)", "d": "Breaks a string into a list of pieces, on spaces or on the separator you give", "ex": "print(\"a,b,c\".split(\",\"))", "o": "['a', 'b', 'c']", "w": ["['a,b,c']", "a b c", "('a', 'b', 'c')"], "k": "split"}, {"p": 2, "n": ".join()", "s": "\"glue\".join(list)", "d": "Glues a list of strings into one string, with the glue between the pieces", "ex": "print(\"-\".join([\"x\", \"y\", \"z\"]))", "o": "x-y-z", "w": ["xyz", "['x', 'y', 'z']", "-x-y-z-"], "k": "join"}, {"p": 2, "n": ".replace()", "s": "text.replace(old, new)", "d": "Gives a copy with every old piece swapped for the new piece", "ex": "print(\"bad bad\".replace(\"bad\", \"good\"))", "o": "good good", "w": ["good bad", "bad good", "goodbad"], "k": "replace"}, {"p": 2, "n": ".find()", "s": "text.find(piece)", "d": "Gives the index where a piece first appears, or -1 if it is not there", "ex": "print(\"cauldron\".find(\"d\"))\nprint(\"cauldron\".find(\"z\"))", "o": "4\n-1", "w": ["5\n-1", "4\n0", "3\nNone"], "l": "print(\"cauldron\".find(\"d\"))", "k": "find"}, {"p": 2, "n": ".count()", "s": "text.count(piece)", "d": "Counts how many times a piece appears", "ex": "print(\"banana\".count(\"a\"))", "o": "3", "w": ["2", "1", "6"], "k": "count"}, {"p": 2, "n": ".isdigit()", "s": "text.isdigit()", "d": "True if every character is a digit 0 to 9", "ex": "print(\"2024\".isdigit(), \"20.5\".isdigit())", "o": "True False", "w": ["True True", "False False", "2024 False"], "l": "print(\"2024\".isdigit())", "k": "isdigit"}, {"p": 3, "n": "[a, b, c]", "s": "name = [item, item]", "d": "Creates a list: an ordered collection you can change", "ex": "herbs = [\"mint\", \"sage\"]\nprint(herbs)", "o": "['mint', 'sage']", "w": ["mint sage", "('mint', 'sage')", "[mint, sage]"], "l": "herbs = [\"mint\", \"sage\"]", "k": "[", "b": "herbs = ___\"mint\", \"sage\"]", "bg": "Make a list of two herbs"}, {"p": 3, "n": "list[index]", "s": "list[index]", "d": "Gets the item at a position. Counting starts at 0", "ex": "nums = [10, 20, 30]\nprint(nums[1])", "o": "20", "w": ["10", "30", "IndexError"], "l": "print(nums[1])", "k": "1", "b": "print(nums[___])", "bg": "Print the SECOND item (20)"}, {"p": 3, "n": ".append()", "s": "list.append(item)", "d": "Adds one item to the end of a list", "ex": "bag = [\"egg\"]\nbag.append(\"milk\")\nprint(bag)", "o": "['egg', 'milk']", "w": ["['milk', 'egg']", "['egg']", "egg milk"], "l": "bag.append(\"milk\")", "k": "append"}, {"p": 3, "n": ".insert()", "s": "list.insert(index, item)", "d": "Puts an item at an index and shifts the rest to the right", "ex": "q = [\"b\", \"c\"]\nq.insert(0, \"a\")\nprint(q)", "o": "['a', 'b', 'c']", "w": ["['b', 'c', 'a']", "['0', 'a', 'b', 'c']", "['b', 'a', 'c']"], "l": "q.insert(0, \"a\")", "k": "insert"}, {"p": 3, "n": ".remove()", "s": "list.remove(value)", "d": "Deletes the first item that matches the value", "ex": "x = [3, 1, 3]\nx.remove(3)\nprint(x)", "o": "[1, 3]", "w": ["[1]", "[3, 1]", "[3, 3]"], "l": "x.remove(3)", "k": "remove"}, {"p": 3, "n": ".pop()", "s": "list.pop(index)", "d": "Takes out an item and gives it back (the last item if you give no index)", "ex": "x = [5, 6, 7]\nlast = x.pop()\nprint(last, x)", "o": "7 [5, 6]", "w": ["5 [6, 7]", "7 [5, 6, 7]", "[5, 6] 7"], "l": "last = x.pop()", "k": "pop"}, {"p": 3, "n": ".sort()", "s": "list.sort()", "d": "Sorts the list itself (changes it, gives back None)", "ex": "x = [3, 1, 2]\nx.sort()\nprint(x)", "o": "[1, 2, 3]", "w": ["[3, 2, 1]", "None", "[3, 1, 2]"], "l": "x.sort()", "k": "sort"}, {"p": 3, "n": "sorted()", "s": "sorted(list)", "d": "Gives back a NEW sorted list and leaves the original alone", "ex": "x = [3, 1, 2]\ny = sorted(x)\nprint(x, y)", "o": "[3, 1, 2] [1, 2, 3]", "w": ["[1, 2, 3] [1, 2, 3]", "None [1, 2, 3]", "[3, 1, 2] None"], "l": "y = sorted(x)", "k": "sorted"}, {"p": 3, "n": "sum() / min() / max()", "s": "sum(list)", "d": "Total, smallest and largest of a list of numbers", "ex": "n = [4, 9, 2]\nprint(sum(n), min(n), max(n))", "o": "15 2 9", "w": ["15 4 2", "3 2 9", "492 2 9"], "l": "print(sum(n))", "k": "sum"}, {"p": 3, "n": ".index()", "s": "list.index(value)", "d": "Gives the position of the first item that matches", "ex": "print([\"a\", \"b\", \"c\"].index(\"c\"))", "o": "2", "w": ["3", "1", "c"], "k": "index"}, {"p": 3, "n": "list[row][col]", "s": "grid[row][col]", "d": "Index twice to reach inside a list of lists", "ex": "grid = [[1, 2], [3, 4]]\nprint(grid[1][0])", "o": "3", "w": ["2", "[3, 4]", "1"], "l": "print(grid[1][0])", "k": "[0]", "b": "print(grid[1]___)", "bg": "Get the first item of row 1"}, {"p": 4, "n": "{key: value}", "s": "name = {key: value}", "d": "Creates a dictionary: pairs where you look up a value by its key", "ex": "prices = {\"tea\": 2.5, \"pie\": 4}\nprint(prices[\"pie\"])", "o": "4", "w": ["pie", "2.5", "{'pie': 4}"], "l": "prices = {\"tea\": 2.5, \"pie\": 4}", "k": ":", "b": "prices = {\"tea\"___ 2.5, \"pie\": 4}", "bg": "Pair the key tea with 2.5"}, {"p": 4, "n": "dict[key]", "s": "dict[key]", "d": "Looks up the value stored for a key (KeyError if the key is missing)", "ex": "stock = {\"mint\": 4}\nprint(stock[\"mint\"])", "o": "4", "w": ["mint", "{'mint': 4}", "0"], "l": "print(stock[\"mint\"])", "k": "[", "b": "print(stock___\"mint\"])", "bg": "Look up the value for mint"}, {"p": 4, "n": "dict[key] = value", "s": "dict[key] = value", "d": "Adds a new key, or changes the value of a key that exists", "ex": "stock = {\"mint\": 4}\nstock[\"sage\"] = 7\nstock[\"mint\"] = 1\nprint(stock)", "o": "{'mint': 1, 'sage': 7}", "w": ["{'mint': 4, 'sage': 7}", "{'sage': 7, 'mint': 1}", "{'mint': 1}"], "l": "stock[\"sage\"] = 7", "k": "="}, {"p": 4, "n": ".get()", "s": "dict.get(key, default)", "d": "Looks up a key but gives back a default (or None) instead of crashing", "ex": "stock = {\"mint\": 4}\nprint(stock.get(\"rue\", 0))", "o": "0", "w": ["KeyError", "None", "rue"], "l": "print(stock.get(\"rue\", 0))", "k": "get"}, {"p": 4, "n": ".items()", "s": "for key, value in dict.items():", "d": "Gives (key, value) pairs so a loop can use both", "ex": "p = {\"tea\": 2, \"pie\": 4}\nfor k, v in p.items():\n    print(k, v)", "o": "tea 2\npie 4", "w": ["tea\npie", "2\n4", "('tea', 2)\n('pie', 4)"], "l": "for k, v in p.items():", "k": "items"}, {"p": 4, "n": ".keys() / .values()", "s": "dict.values()", "d": "keys() gives all the keys; values() gives all the values", "ex": "p = {\"tea\": 2, \"pie\": 4}\nprint(list(p.keys()), sum(p.values()))", "o": "['tea', 'pie'] 6", "w": ["['tea', 'pie'] [2, 4]", "[2, 4] 6", "['tea', 'pie'] 24"], "l": "total = sum(p.values())", "k": "values", "bg": "Add up all the prices"}, {"p": 4, "n": "for key in dict", "s": "for key in dict:", "d": "Looping over a dict gives you its keys", "ex": "p = {\"tea\": 2, \"pie\": 4}\nfor item in p:\n    print(item)", "o": "tea\npie", "w": ["2\n4", "tea 2\npie 4", "('tea', 2)\n('pie', 4)"], "l": "for item in p:", "k": "in"}, {"p": 4, "n": "key in dict", "s": "key in dict", "d": "Checks whether a KEY exists in a dict (it does not search the values)", "ex": "p = {\"tea\": 2}\nprint(\"tea\" in p, 2 in p)", "o": "True False", "w": ["True True", "False True", "True 2"], "l": "if \"tea\" in p:", "k": "in"}, {"p": 4, "n": "del", "s": "del dict[key]", "d": "Deletes a key from a dict (or an item from a list)", "ex": "p = {\"tea\": 2, \"pie\": 4}\ndel p[\"tea\"]\nprint(p)", "o": "{'pie': 4}", "w": ["{'tea': 2}", "{'pie': 4, 'tea': None}", "{}"], "l": "del p[\"tea\"]", "k": "del"}, {"p": 4, "n": "tuple (a, b)", "s": "name = (a, b)", "d": "Creates a tuple: an ordered collection that cannot be changed", "ex": "pt = (3, 4)\nprint(pt[0] + pt[1])", "o": "7", "w": ["(3, 4)", "34", "TypeError"], "l": "pt = (3, 4)", "k": "(", "b": "pt = ___3, 4)", "bg": "Make a tuple of 3 and 4"}, {"p": 4, "n": "set()", "s": "set(list)", "d": "A collection with no duplicates and no order", "ex": "print(len(set([1, 1, 2, 3, 3])))", "o": "3", "w": ["5", "2", "{1, 2, 3}"], "k": "set"}, {"p": 5, "n": "if", "s": "if condition:", "d": "Runs the indented block only when the condition is True", "ex": "water = 3\nif water > 2:\n    print(\"Grow!\")\nprint(\"Done\")", "o": "Grow!\nDone", "w": ["Done", "Grow!", "Done\nGrow!"], "l": "if water > 2:", "k": "if"}, {"p": 5, "n": "elif", "s": "elif condition:", "d": "Checks another condition, only if every condition above it was False", "ex": "t = 75\nif t < 33:\n    print(\"Frozen\")\nelif t < 80:\n    print(\"Cold\")\nelse:\n    print(\"Warm\")", "o": "Cold", "w": ["Frozen", "Warm", "Cold\nWarm"], "l": "elif t < 80:", "k": "elif", "x": ["else", "if"]}, {"p": 5, "n": "else", "s": "else:", "d": "Runs when none of the if or elif conditions were True", "ex": "x = 5\nif x > 9:\n    print(\"big\")\nelse:\n    print(\"small\")", "o": "small", "w": ["big", "big\nsmall", "nothing"], "l": "else:", "k": "else", "nob": true}, {"p": 5, "n": "< vs <=", "s": "a <= b", "d": "<= includes the edge value; < does not", "ex": "q = 10\nif q < 10:\n    print(\"full price\")\nelif q <= 20:\n    print(\"5% off\")", "o": "5% off", "w": ["full price", "nothing", "full price\n5% off"], "l": "elif q <= 20:", "k": "<=", "bg": "10 to 20, including 20, gets 5% off"}, {"p": 5, "n": "for item in list", "s": "for item in list:", "d": "Repeats the block once for each item, putting it in the loop variable", "ex": "for herb in [\"mint\", \"rue\"]:\n    print(herb.upper())", "o": "MINT\nRUE", "w": ["mint\nrue", "MINT RUE", "['MINT', 'RUE']"], "l": "for herb in [\"mint\", \"rue\"]:", "k": "for"}, {"p": 5, "n": "range(n)", "s": "for i in range(n):", "d": "Counts from 0 up to n - 1 (the stop number is not included)", "ex": "for i in range(3):\n    print(i)", "o": "0\n1\n2", "w": ["1\n2\n3", "0\n1\n2\n3", "3"], "l": "for i in range(3):", "k": "range"}, {"p": 5, "n": "range(start, stop, step)", "s": "range(start, stop, step)", "d": "Counts from start up to (not including) stop, jumping by step", "ex": "print(list(range(2, 10, 3)))", "o": "[2, 5, 8]", "w": ["[2, 5, 8, 11]", "[2, 3, 4, 5, 6, 7, 8, 9]", "[3, 6, 9]"], "l": "for i in range(2, 10, 3):", "k": "3", "b": "for i in range(2, 10, ___):", "bg": "Count 2, 5, 8"}, {"p": 5, "n": "while", "s": "while condition:", "d": "Repeats the block as long as the condition stays True", "ex": "n = 1\nwhile n < 20:\n    n = n * 3\nprint(n)", "o": "27", "w": ["9", "18", "20"], "l": "while n < 20:", "k": "while"}, {"p": 5, "n": "break", "s": "break", "d": "Leaves the loop right away", "ex": "for i in range(10):\n    if i == 3:\n        break\n    print(i)", "o": "0\n1\n2", "w": ["0\n1\n2\n3", "3", "0\n1\n2\n4\n5\n6\n7\n8\n9"], "l": "break", "k": "break", "nob": true, "x": ["continue", "stop", "exit"]}, {"p": 5, "n": "continue", "s": "continue", "d": "Skips the rest of this pass and jumps to the next pass of the loop", "ex": "for i in range(5):\n    if i % 2 == 0:\n        continue\n    print(i)", "o": "1\n3", "w": ["0\n2\n4", "1\n3\n5", "0\n1"], "l": "continue", "k": "continue", "nob": true, "x": ["break", "skip", "pass"]}, {"p": 5, "n": "nested if", "s": "if a:\n    if b:", "d": "An if inside another if: the inner check only runs when the outer one was True", "ex": "temp = 212\nif temp >= 212:\n    print(\"Boiling\")\n    if temp == 212:\n        print(\"Caution: Hot!\")", "o": "Boiling\nCaution: Hot!", "w": ["Boiling", "Caution: Hot!", "Caution: Hot!\nBoiling"], "l": "if temp == 212:", "k": "==", "bg": "Check for exactly 212"}, {"p": 5, "n": "running total", "s": "total = 0 ... total += n", "d": "Start a total at 0, then add to it on each pass of a loop", "ex": "total = 0\nfor n in [4, 5, 6]:\n    total += n\nprint(total)", "o": "15", "w": ["6", "456", "4\n9\n15"], "l": "total += n", "k": "+="}, {"p": 5, "n": "enumerate()", "s": "for i, item in enumerate(list):", "d": "Loops with both the index and the item", "ex": "for i, c in enumerate(\"ab\"):\n    print(i, c)", "o": "0 a\n1 b", "w": ["1 a\n2 b", "a 0\nb 1", "0\n1"], "l": "for i, c in enumerate(\"ab\"):", "k": "enumerate"}, {"p": 6, "n": "def", "s": "def name(parameters):", "d": "Defines (creates) a function: a named block of code you can call later", "ex": "def greet(name):\n    print(\"Hello,\", name)\n\ngreet(\"Rowan\")", "o": "Hello, Rowan", "w": ["Hello, name", "greet Rowan", "nothing"], "l": "def greet(name):", "k": "def", "x": ["function", "func"]}, {"p": 6, "n": "return", "s": "return value", "d": "Sends a value back to the code that called the function, and ends the function", "ex": "def double(x):\n    return x * 2\n\nresult = double(4)\nprint(result + 1)", "o": "9", "w": ["8", "10", "None"], "l": "return x * 2", "k": "return"}, {"p": 6, "n": "no return = None", "s": "print() is not return", "d": "A function with no return gives back None, even if it prints something", "ex": "def show(x):\n    print(x)\n\nr = show(5)\nprint(r)", "o": "5\nNone", "w": ["5\n5", "None", "5"], "l": "r = show(5)", "k": "show", "nob": true}, {"p": 6, "n": "parameters", "s": "def name(a, b):", "d": "Names in the def ( ) that receive the values passed in when it is called", "ex": "def area(w, h):\n    return w * h\n\nprint(area(3, 4))", "o": "12", "w": ["7", "w * h", "34"], "l": "def area(w, h):", "k": "w, h", "b": "def area(___):", "bg": "Take two inputs named w and h"}, {"p": 6, "n": "default parameter", "s": "def name(p=value):", "d": "Gives a parameter a value to use when the caller leaves it out", "ex": "def brew(cups=1):\n    print(cups, \"cup(s)\")\n\nbrew()\nbrew(3)", "o": "1 cup(s)\n3 cup(s)", "w": ["cups cup(s)\n3 cup(s)", "TypeError", "1 cup(s)\n1 cup(s)"], "l": "def brew(cups=1):", "k": "=1", "b": "def brew(cups___):", "bg": "Make cups default to 1"}, {"p": 6, "n": "local scope", "s": "variables inside def", "d": "Variables made inside a function only exist inside that function", "ex": "x = 5\ndef change():\n    x = 99\nchange()\nprint(x)", "o": "5", "w": ["99", "None", "NameError"], "l": "x = 99", "k": "=", "nob": true}, {"p": 6, "n": "return two values", "s": "return a, b", "d": "Returns several values at once (as a tuple) that you can unpack", "ex": "def split_bill(total):\n    return total // 2, total % 2\n\nhalf, extra = split_bill(9)\nprint(half, extra)", "o": "4 1", "w": ["4.5 0", "(4, 1)", "4 0"], "l": "half, extra = split_bill(9)", "k": ","}, {"p": 6, "n": "return True/False", "s": "return n in list", "d": "A function can return the answer to a check, like n in a list", "ex": "def is_in_list(n):\n    return n in [4, -27, 15]\n\nprint(f\"Present? {is_in_list(15)}\")", "o": "Present? True", "w": ["Present? 15", "Present? {is_in_list(15)}", "Present? 1"], "l": "return n in [4, -27, 15]", "k": "in"}, {"p": 6, "n": "__main__", "s": "if __name__ == '__main__':", "d": "Runs the code below it only when this file is run directly, not when it is imported", "ex": "def main():\n    print(\"Brewing\")\n\nif __name__ == '__main__':\n    main()", "o": "Brewing", "w": ["nothing", "__main__", "main"], "l": "if __name__ == '__main__':", "k": "__name__"}, {"p": 7, "n": "import", "s": "import module", "d": "Loads a module so you can use its tools as module.name", "ex": "import math\nprint(math.sqrt(49))", "o": "7.0", "w": ["7", "49", "sqrt(49)"], "l": "import math", "k": "import", "x": ["include", "using", "require"]}, {"p": 7, "n": "math.factorial()", "s": "math.factorial(n)", "d": "Multiplies 1 x 2 x 3 x ... up to n", "ex": "import math\nprint(math.factorial(5))", "o": "120", "w": ["15", "25", "5"], "l": "print(math.factorial(5))", "k": "factorial"}, {"p": 7, "n": "math.sqrt()", "s": "math.sqrt(n)", "d": "Square root. Always gives a float", "ex": "import math\nprint(math.sqrt(16))", "o": "4.0", "w": ["4", "8.0", "256"], "l": "side = math.sqrt(area)", "k": "sqrt"}, {"p": 7, "n": "math.pi", "s": "math.pi", "d": "The constant pi, 3.14159...", "ex": "import math\nprint(round(math.pi, 2))", "o": "3.14", "w": ["3.1415", "3", "pi"], "l": "area = math.pi * r ** 2", "k": "pi"}, {"p": 7, "n": "math.ceil() / floor()", "s": "math.ceil(x)", "d": "ceil rounds UP to a whole number; floor rounds DOWN", "ex": "import math\nprint(math.ceil(4.1), math.floor(4.9))", "o": "5 4", "w": ["4 5", "4 4", "5 5"], "l": "print(math.ceil(4.1))", "k": "ceil", "bg": "Round 4.1 UP"}, {"p": 7, "n": "math.pow()", "s": "math.pow(x, y)", "d": "Raises x to the power y, and always gives a float", "ex": "import math\nprint(math.pow(2, 3))", "o": "8.0", "w": ["8", "6.0", "9.0"], "l": "print(math.pow(2, 3))", "k": "pow"}, {"p": 7, "n": "from ... import", "s": "from module import name", "d": "Imports one name, so you can use it without the module. in front", "ex": "from math import sqrt\nprint(sqrt(16))", "o": "4.0", "w": ["4", "NameError", "16"], "l": "from math import sqrt", "k": "from"}, {"p": 7, "n": "import ... as", "s": "import module as nickname", "d": "Imports a module under a shorter nickname", "ex": "import math as m\nprint(m.floor(2.7))", "o": "2", "w": ["3", "2.7", "NameError"], "l": "import math as m", "k": "as"}, {"p": 7, "n": "random.randint()", "s": "random.randint(a, b)", "d": "Picks a random whole number from a to b, and both ends can be picked", "ex": "import random\nroll = random.randint(1, 6)\nprint(roll)", "o": "a whole number from 1 to 6", "w": ["a whole number from 1 to 5", "a decimal between 1 and 6", "always 6"], "noexec": true, "l": "roll = random.randint(1, 6)", "k": "randint"}, {"p": 7, "n": "random.choice()", "s": "random.choice(list)", "d": "Picks one random item from a list", "ex": "import random\nprint(random.choice([\"rain\", \"sun\", \"fog\"]))", "o": "one of rain, sun or fog", "w": ["['rain', 'sun', 'fog']", "always rain", "a random index like 2"], "noexec": true, "l": "weather = random.choice(days)", "k": "choice"}, {"p": 7, "n": "your own module", "s": "module.function(args)", "d": "Calls a function that lives in another .py file you imported", "ex": "import potions\nprint(potions.strength(3))", "o": "30", "w": ["3", "strength(3)", "NameError"], "fs": {"potions.py": "def strength(level):\n    return level * 10\n"}, "l": "print(potions.strength(3))", "k": ".", "b": "print(potions___strength(3))", "bg": "Call strength from the potions module"}, {"p": 8, "n": "open() + read()", "s": "open(name, 'r')", "d": "Opens a file for reading ('r' is the default), then read() gives the whole file as one string", "ex": "f = open(\"notes.txt\", \"r\")\ntext = f.read()\nf.close()\nprint(text)", "o": "apple\nbread", "w": ["['apple', 'bread']", "notes.txt", "apple bread"], "fs": {"notes.txt": "apple\nbread\n"}, "l": "f = open(\"notes.txt\", \"r\")", "k": "r", "b": "f = open(\"notes.txt\", \"___\")", "bg": "Open the file for reading"}, {"p": 8, "n": "with open()", "s": "with open(name) as f:", "d": "Opens a file and closes it for you when the block ends", "ex": "with open(\"notes.txt\") as f:\n    for line in f:\n        print(line.strip())", "o": "apple\nbread", "w": ["apple\n\nbread", "['apple', 'bread']", "notes.txt"], "fs": {"notes.txt": "apple\nbread\n"}, "l": "with open(\"notes.txt\") as f:", "k": "with"}, {"p": 8, "n": "'w' mode", "s": "open(name, 'w')", "d": "Write mode: makes the file, or ERASES it first if it already exists", "ex": "with open(\"log.txt\", \"w\") as f:\n    f.write(\"one\\n\")\nwith open(\"log.txt\", \"w\") as f:\n    f.write(\"two\\n\")\nprint(open(\"log.txt\").read())", "o": "two", "w": ["one\ntwo", "one", "two\none"], "l": "with open(\"log.txt\", \"w\") as f:", "k": "w", "b": "with open(\"log.txt\", \"___\") as f:", "bg": "Open the file and start it fresh"}, {"p": 8, "n": "'a' mode", "s": "open(name, 'a')", "d": "Append mode: adds to the end of the file and keeps what was there", "ex": "with open(\"notes.txt\", \"a\") as f:\n    f.write(\"cheese\\n\")\nprint(open(\"notes.txt\").read())", "o": "apple\nbread\ncheese", "w": ["cheese", "apple\nbread", "cheese\napple\nbread"], "fs": {"notes.txt": "apple\nbread\n"}, "l": "with open(\"notes.txt\", \"a\") as f:", "k": "a", "b": "with open(\"notes.txt\", \"___\") as f:", "bg": "Add to the end of the file"}, {"p": 8, "n": ".write()", "s": "f.write(text)", "d": "Writes a string into the file. It does NOT add a new line for you", "ex": "with open(\"out.txt\", \"w\") as f:\n    f.write(\"a\")\n    f.write(\"b\")\nprint(open(\"out.txt\").read())", "o": "ab", "w": ["a\nb", "b", "a b"], "l": "f.write(\"a\")", "k": "write"}, {"p": 8, "n": ".readlines()", "s": "f.readlines()", "d": "Reads every line into a list of strings (each one still ends with \\n)", "ex": "with open(\"notes.txt\") as f:\n    lines = f.readlines()\nprint(lines)", "o": "['apple\\n', 'bread\\n']", "w": ["['apple', 'bread']", "apple\nbread", "2"], "fs": {"notes.txt": "apple\nbread\n"}, "l": "lines = f.readlines()", "k": "readlines"}, {"p": 8, "n": "csv.reader()", "s": "csv.reader(file)", "d": "Reads a CSV file row by row; each row is a list of strings", "ex": "import csv\nwith open(\"seeds.csv\") as f:\n    for row in csv.reader(f):\n        print(row)", "o": "['mint', '4']\n['sage', '7']", "w": ["['mint', 4]\n['sage', 7]", "mint,4\nsage,7", "mint 4\nsage 7"], "fs": {"seeds.csv": "mint,4\nsage,7\n"}, "l": "for row in csv.reader(f):", "k": "reader"}, {"p": 8, "n": "try / except", "s": "try: ... except Error:", "d": "Runs the try block; if that error happens, it jumps to except instead of crashing", "ex": "names = [\"Ada\", \"Bo\"]\ntry:\n    print(names[5])\nexcept IndexError:\n    print(\"Error\")", "o": "Error", "w": ["IndexError", "None", "Bo"], "l": "except IndexError:", "k": "except", "x": ["catch"]}, {"p": 8, "n": "ValueError", "s": "except ValueError:", "d": "The error when a value is the wrong kind, like int(\"abc\")", "ex": "try:\n    n = int(\"abc\")\nexcept ValueError:\n    print(\"Not a number\")", "o": "Not a number", "w": ["0", "abc", "ValueError"], "l": "except ValueError:", "k": "ValueError"}, {"p": 8, "n": "IndexError", "s": "except IndexError:", "d": "The error when a list index is past the end of the list", "ex": "x = [1, 2]\ntry:\n    print(x[2])\nexcept IndexError:\n    print(\"too far\")", "o": "too far", "w": ["2", "None", "[1, 2]"], "l": "except IndexError:", "k": "IndexError"}, {"p": 8, "n": "KeyError", "s": "except KeyError:", "d": "The error when a dict key does not exist", "ex": "d = {\"a\": 1}\ntry:\n    print(d[\"z\"])\nexcept KeyError:\n    print(\"missing\")", "o": "missing", "w": ["None", "z", "0"], "l": "except KeyError:", "k": "KeyError"}];
+CARDS.forEach((c, i) => { c.id = i; c.l = c.l || c.ex.split("\n")[0]; if (!c.nob) c.b = c.b || c.l.replace(c.k, "___"); });
+const PACKS = [
+  {name:"Moonbean", topic:"Basics: print, input, types, f-strings", color:"#d6dcff", shape:"pod", cost:0},
+  {name:"Ember Radish", topic:"Operators: // % ** == and or in", color:"#ff6b6b", shape:"round", cost:15},
+  {name:"Silkroot Carrot", topic:"Strings: slicing and string methods", color:"#ff9f43", shape:"carrot", cost:15},
+  {name:"Hollow Pumpkin", topic:"Lists: index, append, sort, pop", color:"#f28c28", shape:"pumpkin", cost:20},
+  {name:"Crystal Grape", topic:"Dicts, tuples and sets", color:"#a98bff", shape:"grape", cost:20},
+  {name:"Thunder Wheat", topic:"Control flow: if, elif, loops, range", color:"#f2d36b", shape:"wheat", cost:20},
+  {name:"Starbloom", topic:"Functions: def, return, parameters", color:"#ff8fc8", shape:"star", cost:25},
+  {name:"Mandrake", topic:"Modules: math, random, import", color:"#d9a877", shape:"mandrake", cost:25},
+  {name:"Inkcap", topic:"Files, csv and try/except", color:"#9cc7dc", shape:"mush", cost:25}
+];
+const KEY = "spellseed-farm-v1", PLOTS = 12, ROUND = 8;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fresh = () => ({gold:30, day:1, streak:0, best:0, unlocked:[0], plots:Array(PLOTS).fill(null), st:{}, mast:{}, right:0, wrong:0});
+let S = fresh();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let Q = null, flash = {};
+
+/* ---------- crop pictures ---------- */
+function fruit(shape, c) {
+  const hi = '<ellipse cx="45" cy="30" rx="4" ry="2.5" fill="#fff" opacity=".45"/>';
+  switch (shape) {
+    case "pod": return `<path d="M50 18q14 12 6 38q-6 4-12 0q-8-26 6-38z" fill="${c}"/><circle cx="50" cy="30" r="3.5" fill="#fff" opacity=".7"/><circle cx="50" cy="40" r="3.5" fill="#fff" opacity=".55"/><circle cx="50" cy="50" r="3" fill="#fff" opacity=".4"/>`;
+    case "round": return `<circle cx="50" cy="36" r="13" fill="${c}"/><path d="M50 49l-2 8" stroke="${c}" stroke-width="2"/>${hi}`;
+    case "carrot": return `<path d="M39 26h22l-11 30z" fill="${c}"/><path d="M44 33h7M46 40h6M48 47h3" stroke="#0003" stroke-width="1.5"/>`;
+    case "pumpkin": return `<ellipse cx="41" cy="38" rx="9" ry="12" fill="${c}"/><ellipse cx="59" cy="38" rx="9" ry="12" fill="${c}"/><ellipse cx="50" cy="38" rx="9" ry="13" fill="${c}" stroke="#0002"/><rect x="48" y="22" width="4" height="5" rx="1" fill="#5a7a2a"/>${hi}`;
+    case "grape": return [[44,26],[56,26],[38,35],[50,35],[62,35],[44,44],[56,44],[50,53]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#0002"/><circle cx="${x-2}" cy="${y-2}" r="1.5" fill="#fff" opacity=".6"/>`).join("");
+    case "wheat": return [0,1,2,3].map(i => `<ellipse cx="45" cy="${48-i*8}" rx="4" ry="6" fill="${c}" transform="rotate(-25 45 ${48-i*8})"/><ellipse cx="55" cy="${48-i*8}" rx="4" ry="6" fill="${c}" transform="rotate(25 55 ${48-i*8})"/>`).join("") + `<ellipse cx="50" cy="18" rx="3.5" ry="6" fill="${c}"/>`;
+    case "star": return `<polygon points="50,18 55,31 69,31 58,40 62,54 50,46 38,54 42,40 31,31 45,31" fill="${c}" stroke="#fff6" stroke-width="1"/><circle cx="50" cy="37" r="4" fill="#fff3b0"/>`;
+    case "mandrake": return `<ellipse cx="50" cy="38" rx="13" ry="15" fill="${c}"/><circle cx="45" cy="35" r="2" fill="#2a1a10"/><circle cx="55" cy="35" r="2" fill="#2a1a10"/><path d="M45 43q5 4 10 0" stroke="#2a1a10" stroke-width="2" fill="none"/><path d="M40 22q-4-8 2-10M50 22v-10M60 22q4-8-2-10" stroke="#5fae4f" stroke-width="3" fill="none"/>`;
+    case "mush": return `<rect x="46" y="36" width="8" height="20" rx="3" fill="#efe6d8"/><path d="M30 40q20-34 40 0z" fill="${c}"/><circle cx="42" cy="32" r="2.5" fill="#fff" opacity=".7"/><circle cx="56" cy="28" r="2" fill="#fff" opacity=".7"/>`;
+  }
+  return "";
+}
+function sprite(p, stage) {
+  const P = PACKS[p], c = P.color;
+  const leaf = (y, d, s = 1) => `<ellipse cx="${50 + d * 9 * s}" cy="${y}" rx="${10 * s}" ry="${4.5 * s}" fill="#7fcf63" transform="rotate(${-d * 25} ${50 + d * 9 * s} ${y})"/>`;
+  let g = `<ellipse cx="50" cy="88" rx="36" ry="9" fill="#2a1a10"/><ellipse cx="50" cy="86" rx="32" ry="6" fill="#6b4730"/>`;
+  if (stage === 0) return g + `<ellipse cx="50" cy="84" rx="6" ry="3.5" fill="${c}"/><path d="M62 70l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="${c}" opacity=".8"/>`;
+  const h = [0, 16, 34, 46, 46][stage];
+  g += `<path d="M50 86V${86 - h}" stroke="#5fae4f" stroke-width="3.5" stroke-linecap="round"/>`;
+  if (stage === 1) return g + leaf(72, -1, .7) + leaf(72, 1, .7);
+  g += leaf(76, -1) + leaf(76, 1) + leaf(62, -1, .85) + leaf(62, 1, .85);
+  if (stage === 2) return g;
+  if (stage === 3) return g + `<circle cx="50" cy="38" r="7" fill="${c}" opacity=".7"/><path d="M43 42q7 6 14 0" stroke="#5fae4f" stroke-width="3" fill="none"/>`;
+  return `<circle cx="50" cy="38" r="26" fill="${c}" opacity=".16"/>` + g + fruit(P.shape, c) + `<path d="M20 20l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5zM80 52l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff" opacity=".8"/>`;
+}
+const svg = (p, st) => `<svg viewBox="0 0 100 100" aria-hidden="true">${sprite(p, st)}</svg>`;
+const svgEmpty = () => `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="88" rx="36" ry="9" fill="#2a1a10"/><ellipse cx="50" cy="86" rx="32" ry="6" fill="#6b4730"/></svg>`;
+
+/* ---------- planting ---------- */
+function plantEmpty() {
+  const planted = new Set(S.plots.filter(x => x !== null));
+  for (let i = 0; i < PLOTS; i++) {
+    if (S.plots[i] !== null) continue;
+    const bag = CARDS.filter(c => S.unlocked.includes(c.p) && !S.mast[c.id] && !planted.has(c.id));
+    if (!bag.length) break;
+    const count = p => S.plots.filter(x => x !== null && CARDS[x].p === p).length;
+    const packs = [...new Set(bag.map(c => c.p))].sort((a, b) => count(a) - count(b));
+    const pick = bag.find(c => c.p === packs[0]);
+    S.plots[i] = pick.id; planted.add(pick.id); S.st[pick.id] = S.st[pick.id] || 0;
+  }
+}
+const bagCount = () => CARDS.filter(c => S.unlocked.includes(c.p) && !S.mast[c.id] && !S.plots.includes(c.id)).length;
+
+/* ---------- drawing ---------- */
+function stats() {
+  $("#sGold").textContent = S.gold; $("#sDay").textContent = S.day;
+  $("#sMast").textContent = Object.keys(S.mast).length + " / " + CARDS.length; $("#sStreak").textContent = S.streak;
+}
+function drawField() {
+  const cur = Q && !Q.done && Q.items[Q.pos] ? Q.items[Q.pos].plot : -1;
+  $("#field").innerHTML = S.plots.map((id, i) => {
+    if (id === null) return `<button class="plot empty" disabled>${svgEmpty()}<span class="nm">${S.unlocked.length < PACKS.length ? "Buy seeds" : "Empty"}</span></button>`;
+    const c = CARDS[id], st = S.st[id] || 0;
+    const cls = ["plot", st >= 4 ? "ready" : "", i === cur ? "now" : "", flash[i] || ""].join(" ");
+    return `<button class="${cls}" data-plot="${i}" aria-label="${esc(c.n)}, stage ${st} of 4${st >= 4 ? ", ready to harvest" : ""}">${svg(c.p, Math.min(st, 4))}<span class="nm">${esc(c.n)}</span><span class="pips">${[1,2,3,4].map(k => `<i class="${st >= k ? "on" : ""}"></i>`).join("")}</span></button>`;
+  }).join("");
+  flash = {};
+}
+function idle(msg) {
+  Q = null;
+  const growing = S.plots.filter(x => x !== null && (S.st[x] || 0) < 4).length;
+  const ready = S.plots.filter(x => x !== null && S.st[x] >= 4).length;
+  $("#panel").innerHTML = `
+    ${msg || ""}
+    <h2 style="margin-top:${msg ? 14 : 0}px">The spell table</h2>
+    <p style="margin:0">Each bed holds one Python spell. Answer a question about it and it grows a stage. Miss, and it wilts back a stage and shows you the spell's notes. The questions get harder as it grows:</p>
+    <div class="legend">${[0,1,2,3,4].map(s => `<div>${svg(5, s)}${["Seed: what does it do?","Sprout: which spell is it?","Leaves: what prints?","Bud: write it yourself","Bloom: harvest it"][s]}</div>`).join("")}</div>
+    <div class="row"><button class="btn" id="tend" ${growing ? "" : "disabled"}>Tend the garden (${Math.min(ROUND, growing)} spells)</button>
+    ${ready ? `<button class="btn alt" id="harvestAll">Harvest ${ready} bloom${ready > 1 ? "s" : ""}</button>` : ""}</div>
+    <p class="note">${bagCount()} more seeds wait in your bag. Tap one bed to tend just that spell. Keys: 1 to 4 pick an answer, Enter goes on.</p>`;
+}
+function draw() { plantEmpty(); stats(); drawField(); save(); }
+
+/* ---------- questions ---------- */
+const tokRe = /f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*'|::-1|\d+\.\d+|\d+|[A-Za-z_]\w*|\/\/|\*\*|[=!<>+\-*/%]=|\S/g;
+const tokens = s => s.match(tokRe) || [];
+const CONF = {"//":"/","/":"//","%":"//","**":"^","==":"=","=":"==","[":"(","(":"[",":":";","def":"function","elif":"else if","in":"of","return":"print","append":"add","import":"include","True":"true","for":"foreach","while":"until",".":",",",":".","except":"catch","+=":"=+","<=":"=<","!=":"<>","range":"len","split":"divide","join":"merge","strip":"trim","readlines":"readline","reader":"read","items":"pairs","get":"fetch","not":"!","and":"&&","or":"||","as":"is","from":"using","if":"when","with":"using","print":"echo","input":"read"};
+function distractors(c, toks) {
+  const out = (c.x || []).filter(t => !toks.includes(t));
+  for (const t of shuffle(toks)) if (CONF[t] && !toks.includes(CONF[t]) && !out.includes(CONF[t])) out.push(CONF[t]);
+  for (const t of [";", "{", "then"]) if (!toks.includes(t) && !out.includes(t)) out.push(t);
+  return out.slice(0, 3);
+}
+function choicesFor(c, field) {
+  const seen = new Set([c[field]]), pick = [];
+  const pools = [shuffle(CARDS.filter(o => o.p === c.p && o.id !== c.id)), shuffle(CARDS.filter(o => o.p !== c.p))];
+  for (const pool of pools) for (const o of pool) { if (pick.length >= 3) break; if (!seen.has(o[field])) { seen.add(o[field]); pick.push(o[field]); } }
+  return shuffle([c[field], ...pick]);
+}
+function kindFor(c, st, review) {
+  if (review) return shuffle(["rev", "out", c.nob ? "build" : "blank", "build"])[0];
+  return ["mean", "rev", "out", c.nob || Math.random() < .5 ? "build" : "blank"][Math.min(st, 3)];
+}
+function start(items, review) {
+  if (!items.length) return;
+  Q = {items, pos:0, review, res:[], grew:0, wilt:0, gold:0};
+  ask();
+}
+const progressBar = () => Q.items.length < 2 ? "" : `<div class="prog">${Q.items.map((_, i) => `<i class="${Q.res[i] === true ? "r" : Q.res[i] === false ? "w" : i === Q.pos ? "c" : ""}"></i>`).join("")}</div>`;
+function ask() {
+  const it = Q.items[Q.pos], c = CARDS[it.id], st = S.st[c.id] || 0;
+  it.kind = kindFor(c, st, Q.review); Q.answered = false;
+  drawField();
+  const files = c.fs ? Object.entries(c.fs).map(([n, t]) => `<p class="files">The folder has a file named <code>${esc(n)}</code> that holds:</p><pre>${esc(t.replace(/\n$/, ""))}</pre>`).join("") : "";
+  const typed = c.inp ? `<p class="files">The user types: <code>${esc(c.inp)}</code></p>` : "";
+  let h = progressBar() + `<p class="kind">${Q.review ? "Moonlight review" : PACKS[c.p].name + " bed, stage " + st + " of 4"}</p>`;
+  if (it.kind === "mean") {
+    it.opts = choicesFor(c, "d");
+    h += `<div class="prompt">What does this spell do?</div><div class="syn">${esc(c.s)}</div><div class="opts" style="margin-top:12px">` +
+      it.opts.map((o, i) => `<button class="opt" data-o="${i}"><span class="n">${i + 1}</span><span>${esc(o)}</span></button>`).join("") + `</div>`;
+  } else if (it.kind === "rev") {
+    it.opts = choicesFor(c, "s");
+    h += `<div class="prompt">Which spell does this?</div><p style="font-size:18px;margin-top:0">${esc(c.d)}</p><div class="opts">` +
+      it.opts.map((o, i) => `<button class="opt" data-o="${i}"><span class="n">${i + 1}</span><code class="syn" style="font-size:16px">${esc(o)}</code></button>`).join("") + `</div>`;
+  } else if (it.kind === "out") {
+    it.opts = shuffle([c.o, ...c.w]);
+    h += `<div class="prompt">What does this print?</div>${files}${typed}<pre>${esc(c.ex)}</pre><div class="opts">` +
+      it.opts.map((o, i) => `<button class="opt" data-o="${i}"><span class="n">${i + 1}</span><pre>${esc(o)}</pre></button>`).join("") + `</div>`;
+  } else if (it.kind === "build") {
+    it.toks = tokens(c.l); it.pool = shuffle(it.toks.concat(distractors(c, it.toks))); it.picked = [];
+    h += `<div class="prompt">Build the spell: ${esc(c.bg || c.d)}</div><p class="muted" style="margin:0 0 8px">One line of code. Some runes are decoys.</p>
+      <div class="line" id="line"></div><div class="pool" id="pool"></div>
+      <div class="row"><button class="btn" id="cast">Cast</button><button class="btn alt" id="clear">Clear</button></div>`;
+  } else {
+    h += `<div class="prompt">Fill in the missing piece: ${esc(c.bg || c.d)}</div><pre>${esc(c.b)}</pre>
+      <input class="blank" id="blank" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Missing piece" placeholder="type what goes in ___">
+      <div class="row"><button class="btn" id="cast">Cast</button><button class="btn alt" id="giveup">I don't know</button></div>`;
+  }
+  $("#panel").innerHTML = h + `<div id="fb"></div>`;
+  if (it.kind === "build") drawBuild();
+  if (innerWidth < 900) $("#panel").scrollIntoView({block:"start"});
+  if (it.kind === "blank") $("#blank").focus({preventScroll:true});
+}
+function drawBuild() {
+  const it = Q.items[Q.pos];
+  $("#line").innerHTML = it.picked.map((pi, i) => `<button class="chip" data-un="${i}">${esc(it.pool[pi])}</button>`).join("");
+  $("#pool").innerHTML = it.pool.map((t, i) => `<button class="chip ${it.picked.includes(i) ? "used" : ""}" data-pk="${i}">${esc(t)}</button>`).join("");
+}
+const normAns = s => s.trim().replace(/'/g, '"').replace(/\s+/g, "");
+function check(val) {
+  if (Q.answered) return;
+  const it = Q.items[Q.pos], c = CARDS[it.id];
+  let ok, shown = "";
+  if (it.kind === "mean" || it.kind === "rev" || it.kind === "out") {
+    const right = {mean:c.d, rev:c.s, out:c.o}[it.kind];
+    ok = it.opts[val] === right;
+    document.querySelectorAll(".opt").forEach((b, i) => { b.disabled = true; if (it.opts[i] === right) b.classList.add("right"); else if (i === val) b.classList.add("wrong"); });
+  } else if (it.kind === "build") {
+    const got = it.picked.map(i => it.pool[i]);
+    ok = got.join("\u0001") === it.toks.join("\u0001");
+    shown = `<p>Your spell: <code>${esc(got.join(" ")) || "(empty)"}</code></p><p>The spell: <code>${esc(c.l)}</code></p>`;
+  } else {
+    ok = val !== null && normAns(val) === normAns(c.k);
+    shown = `<p>The missing piece is <code>${esc(c.k)}</code>, so the line is <code>${esc(c.l)}</code></p>`;
+  }
+  Q.answered = true; Q.res[Q.pos] = ok;
+  const st = S.st[c.id] || 0;
+  let msg;
+  if (ok) {
+    S.right++; S.streak++; S.best = Math.max(S.best, S.streak);
+    if (Q.review) { S.gold += 3; Q.gold += 3; msg = "Still remembered. +3 gold."; }
+    else { S.st[c.id] = st + 1; Q.grew++; flash[it.plot] = "grow"; msg = st + 1 >= 4 ? "It bloomed! Tap the bed to harvest it." : "Correct! It grew a stage."; }
+    if (S.streak % 5 === 0) { S.gold += 5; Q.gold += 5; msg += ` ${S.streak} in a row: +5 gold.`; }
+  } else {
+    S.wrong++; S.streak = 0;
+    if (Q.review) { delete S.mast[c.id]; S.st[c.id] = 2; msg = "Forgotten. This spell goes back to your seed bag to regrow."; }
+    else { S.st[c.id] = Math.max(0, st - 1); Q.wilt++; flash[it.plot] = "wilt"; msg = st > 0 ? "Not quite. It wilted back a stage." : "Not quite. The seed waits for another try."; }
+  }
+  const last = Q.pos >= Q.items.length - 1;
+  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><p><b>${esc(msg)}</b></p>${shown}${notes(c)}<div class="row"><button class="btn" id="next">${last ? "Finish" : "Next spell"}</button></div></div>`;
+  ["cast", "clear", "giveup", "blank"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+  document.querySelectorAll("#pool .chip, #line .chip").forEach(b => b.disabled = true);
+  draw(); $("#next").focus({preventScroll:true});
+}
+function notes(c) {
+  return `<p style="margin-top:10px"><code class="syn" style="font-size:16px">${esc(c.s)}</code></p><p>${esc(c.d)}</p><pre>${esc(c.ex)}</pre><div class="outl">Prints</div><pre>${esc(c.o)}</pre>`;
+}
+function next() {
+  if (!Q) return;
+  Q.pos++;
+  if (Q.pos < Q.items.length) return ask();
+  const r = Q.res.filter(x => x).length, n = Q.items.length, review = Q.review;
+  if (!review && n > 1) S.day++;
+  const ready = S.plots.some(x => x !== null && S.st[x] >= 4);
+  const msg = review ? `<div class="fb ok"><p><b>Review done: ${r} of ${n} remembered.</b> +${Q.gold} gold.</p></div>`
+    : `<div class="fb ${r >= n / 2 ? "ok" : "no"}"><p><b>${n > 1 ? "The day's work is done" : "Done"}: ${r} of ${n} right.</b> ${Q.grew} grew, ${Q.wilt} wilted.</p>${ready ? "<p>Blooms are ready. Harvest them for 10 gold each.</p>" : ""}</div>`;
+  idle(msg); draw();
+}
+function tend() {
+  const beds = S.plots.map((id, i) => ({id, plot:i})).filter(x => x.id !== null && (S.st[x.id] || 0) < 4);
+  start(shuffle(shuffle(beds).sort((a, b) => (S.st[a.id] || 0) - (S.st[b.id] || 0)).slice(0, ROUND)), false);
+}
+function harvest(i) {
+  const id = S.plots[i]; if (id === null || S.st[id] < 4) return;
+  S.mast[id] = true; S.plots[i] = null; S.gold += 10;
+  toast(`Harvested ${CARDS[id].n}: +10 gold. It's in your grimoire now.`);
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
+
+/* ---------- shop and grimoire ---------- */
+function drawShop() {
+  $("#shop").innerHTML = PACKS.map((P, p) => {
+    const cards = CARDS.filter(c => c.p === p), m = cards.filter(c => S.mast[c.id]).length, own = S.unlocked.includes(p);
+    return `<div class="card pack"><div class="top2">${svg(p, 4)}<div><h3>${P.name}</h3><span class="muted">${cards.length} spells</span></div></div>
+      <p style="margin:0">${esc(P.topic)}</p>
+      ${own ? `<p style="margin:0"><span class="tag g">Planted</span> <span class="muted">${m} of ${cards.length} mastered</span></p>`
+        : `<button class="btn" data-buy="${p}" ${S.gold < P.cost ? "disabled" : ""}>Buy for ${P.cost} gold</button>`}</div>`;
+  }).join("");
+}
+function drawBook() {
+  const q = $("#q").value.trim().toLowerCase();
+  $("#book").innerHTML = PACKS.map((P, p) => {
+    const cards = CARDS.filter(c => c.p === p && (!q || (c.n + " " + c.s + " " + c.d + " " + c.ex).toLowerCase().includes(q)));
+    if (!cards.length) return "";
+    const own = S.unlocked.includes(p);
+    return `<details class="bk" ${own || q ? "open" : ""}><summary>${P.name} <span class="muted" style="font-weight:400;font-size:15px">${esc(P.topic)}</span></summary><div class="entries">` +
+      cards.map(c => {
+        const tag = S.mast[c.id] ? `<span class="tag m">Mastered</span>` : !own ? `<span class="tag">Not bought</span>` : S.plots.includes(c.id) ? `<span class="tag g">Growing ${S.st[c.id] || 0}/4</span>` : `<span class="tag">In seed bag</span>`;
+        return `<div class="entry"><div class="hd"><code class="n2">${esc(c.n)}</code>${tag}</div><p>${esc(c.d)}</p><code>${esc(c.s)}</code><pre>${esc(c.ex)}</pre><div class="outl">Prints</div><pre>${esc(c.o)}</pre></div>`;
+      }).join("") + `</div></details>`;
+  }).join("") || `<p class="muted">No spells match that search.</p>`;
+}
+function view(v) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  if (v === "shop") drawShop();
+  if (v === "book") drawBook();
+}
+
+/* ---------- events ---------- */
+document.querySelector(".tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) view(t.dataset.v); });
+$("#field").addEventListener("click", e => {
+  const b = e.target.closest("[data-plot]"); if (!b) return;
+  const i = +b.dataset.plot, id = S.plots[i];
+  if (S.st[id] >= 4) { harvest(i); draw(); if (!Q) idle(); return; }
+  if (Q) return toast("Finish this spell first (tap Next or Finish).");
+  start([{id, plot:i}], false);
+});
+$("#panel").addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("#tend")) return tend();
+  if (t.closest("#harvestAll")) { S.plots.forEach((id, i) => { if (id !== null && S.st[id] >= 4) harvest(i); }); draw(); return idle(); }
+  if (t.closest("#next")) return next();
+  if (!Q || Q.answered) return;
+  const it = Q.items[Q.pos], o = t.closest("[data-o]");
+  if (o) return check(+o.dataset.o);
+  const pk = t.closest("[data-pk]"); if (pk && !it.picked.includes(+pk.dataset.pk)) { it.picked.push(+pk.dataset.pk); return drawBuild(); }
+  const un = t.closest("[data-un]"); if (un) { it.picked.splice(+un.dataset.un, 1); return drawBuild(); }
+  if (t.closest("#clear")) { it.picked = []; return drawBuild(); }
+  if (t.closest("#cast")) return check(it.kind === "blank" ? $("#blank").value : null);
+  if (t.closest("#giveup")) return check(null);
+});
+document.addEventListener("keydown", e => {
+  if (!Q || $("#v-garden").hidden) return;
+  if (e.key === "Enter") {
+    if (Q.answered) { e.preventDefault(); return next(); }
+    const it = Q.items[Q.pos];
+    if (it.kind === "blank" && e.target.id === "blank") { e.preventDefault(); return check($("#blank").value); }
+    if (it.kind === "build" && e.target.tagName !== "BUTTON") { e.preventDefault(); return check(null); }
+  }
+  if (!Q.answered && /^[1-4]$/.test(e.key) && e.target.tagName !== "INPUT") { const it = Q.items[Q.pos]; if (it.opts && ["mean", "rev", "out"].includes(it.kind)) check(+e.key - 1); }
+});
+$("#shop").addEventListener("click", e => {
+  const b = e.target.closest("[data-buy]"); if (!b) return;
+  const p = +b.dataset.buy; if (S.gold < PACKS[p].cost || S.unlocked.includes(p)) return;
+  S.gold -= PACKS[p].cost; S.unlocked.push(p); draw(); drawShop(); if (!Q) idle();
+  toast(`${PACKS[p].name} seeds added to your bag.`);
+});
+$("#q").addEventListener("input", drawBook);
+$("#review").addEventListener("click", () => {
+  const m = shuffle(Object.keys(S.mast).map(Number)).slice(0, ROUND);
+  if (!m.length) return toast("Harvest a bloom first: review is for mastered spells.");
+  view("garden"); start(m.map(id => ({id, plot:-1})), true);
+});
+$("#reset").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to erase this farm"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Start a new farm"; }, 4000); return; }
+  S = fresh(); Q = null; draw(); idle(welcome); view("garden"); toast("A fresh farm. Happy growing!");
+});
+const welcome = `<div class="fb ok"><p><b>Welcome, gardener.</b> Your Moonbean beds (Python basics) are planted, and you have 30 gold. Visit the seed shop to plant the topics you want to drill, like control flow or modules.</p></div>`;
+draw(); idle(S.right + S.wrong === 0 ? welcome : "");
+}
+</script>
+
+<style id="pg-home-style">
+#pg-home{position:fixed;z-index:2147483000;right:0;top:38%;width:26px;height:46px;
+border-radius:12px 0 0 12px;display:none;align-items:center;justify-content:center;font:17px/1 system-ui,sans-serif;
+background:rgba(20,16,40,.6);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-right:0;
+-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.8}
+@media (display-mode: standalone){#pg-home{display:flex}}
+html.pg-standalone #pg-home{display:flex}
+#pg-home:active{opacity:1}
+</style>
+<a id="pg-home" href="../" aria-label="All games" title="All games">⌂</a>
+<script>if(navigator.standalone)document.documentElement.classList.add('pg-standalone');if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})}</script>
+</body>
+</html>
