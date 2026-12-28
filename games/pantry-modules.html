@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Order Up! Pantry Modules (Mobile)</title>
 <meta name="claude:search" content="A bakery coding game that teaches Python modules and libraries one small step at a time: import, from and as, math, random, datetime, reading and appending files, the csv module and importing your own module. Lessons, trace questions, line-up puzzles and real Python with a helper that explains errors in plain English. Similar to a coding puzzle game or programming practice site.">
 <meta name="theme-color" content="#f9d3db">
@@ -193,6 +193,27 @@ body.wide #pO{grid-row:2;grid-column:1;border-right:1px solid var(--line);border
 body.wide #pC{grid-row:1/3;grid-column:2}
 body.wide .chap .grid{grid-template-columns:1fr 1fr}
 body.wide #tocode{display:none}
+/* compact phone editor + focus mode while typing (2026-12-28) */
+body:not(.wide) #code{font-size:14px;line-height:1.45;padding:8px 8px 32px 4px}
+body:not(.wide) #gut{font-size:14px;line-height:1.45;width:30px;padding:8px 5px 8px 0}
+body:not(.wide) .top .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.wide) .ebar{padding-top:6px;padding-bottom:6px}
+body:not(.wide) .ebar button{min-height:40px}
+body:not(.wide) .st{font-size:12px;padding-bottom:3px;min-height:0}
+body:not(.wide) .st.quiet{display:none}
+body:not(.wide) .chips{min-height:0;padding-top:5px;padding-bottom:5px}
+body:not(.wide) .chips:empty{display:none}
+body:not(.wide) .chips button{min-height:34px;font-size:14px;padding:0 11px}
+body:not(.wide) .keys{gap:5px;padding-top:5px}
+body:not(.wide) .keys button{min-height:40px;min-width:40px;font-size:16px;padding:0 8px}
+body.typing:not(.wide) .top,body.typing:not(.wide) .tabs,body.typing:not(.wide) .steps,body.typing:not(.wide) .st:not(.err){display:none!important}
+body.typing:not(.wide) .ebar{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px;background:var(--bg2);border-bottom:1px solid var(--line)}
+body.typing:not(.wide) .ebar button{min-height:36px;font-size:14px}
+body.typing:not(.wide) .ebar .ic{width:40px}
+body.typing:not(.wide) .keys{padding-bottom:5px}
+body.typing:not(.wide) #scout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;padding:4px 16px;font-size:13px}
+.ebar .kbd{display:none}
+body.typing:not(.wide) .ebar .kbd{display:inline-block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -251,6 +272,7 @@ body.wide #tocode{display:none}
         <button id="blocks" title="See how Python groups your lines" aria-label="Blocks view">&#129521;<span class="bw"> Blocks</span></button>
         <button class="ic" id="undo" aria-label="Undo">&#8630;</button>
         <button class="ic" id="reset" aria-label="Start this step over" title="Start this step over">&#10227;</button>
+        <button class="ic kbd" id="kbd" aria-label="Hide keyboard" title="Hide keyboard">&#8964;</button>
       </div>
       <div class="st pad" id="st">Warming up Python&#8230;</div>
       <button id="scout" type="button">Syntax Scout: looking good so far.</button>
@@ -495,6 +517,18 @@ function openCode() {
 
 // ---------- editor ----------
 const ta = $('code');
+// focus mode: while the code keyboard is up on a phone, hide the header, tabs and status so the code gets the room
+let typingT = 0;
+function typing(on) {
+  clearTimeout(typingT);
+  if (on) { document.body.classList.add('typing'); fit(); return; }
+  typingT = setTimeout(() => { if (document.activeElement !== ta) { document.body.classList.remove('typing'); fit(); } }, 120);
+}
+ta.addEventListener('focus', () => typing(true));
+ta.addEventListener('blur', () => typing(false));
+$('kbd').addEventListener('mousedown', e => e.preventDefault());
+$('kbd').onclick = () => ta.blur();
+
 let errLine = 0, warnLines = new Set();
 function gutter() {
   const n = ta.value.split('\n').length; let s = '';
@@ -776,7 +810,7 @@ $('blocks').onclick = () => { $('out').innerHTML = blocksView(ta.value) + scoutH
 
 // ---------- Python engine (Brython, inlined; runs in a worker so a stuck loop can be stopped) ----------
 let W = null, ready = null, ok = false, mode = 'worker', seq = 0, waiting = {}, PAGE = null;
-const st = (t, bad) => { $('st').textContent = t; $('st').classList.toggle('err', !!bad); };
+const st = (t, bad) => { $('st').textContent = t; $('st').classList.toggle('err', !!bad); $('st').classList.toggle('quiet', !bad && /^Python ready( \(\d|$)/.test(t)); };
 const WSRC = () => BRY + `\n;(function(){var H=${JSON.stringify(HARN)};
 try{__BRYTHON__.runPythonSource(H+"\\nimport browser\\nbrowser.self.RUN = run\\n",{id:'harness'});postMessage({ready:1});}catch(e){postMessage({fail:String(e)});}
 self.onmessage=function(e){var d=e.data,r;try{r=self.RUN(d.code,d.stdin,d.files);r={out:String(r[0]),err:r[1]==null||r[1]===__BRYTHON__.builtins.None?null:String(r[1])};}catch(x){r={out:'',err:'Engine error: '+x};}r.id=d.id;postMessage(r);};})();`;

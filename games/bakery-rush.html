@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Python Bakery Rush</title>
 <meta name="claude:search" content="A bakery coding game for phones and tablets: write and run real Python to fill 22 bakery orders, with a code key bar, recipe box of snippets, autocomplete, tests and baker ranks. Similar to a cooking game crossed with a programming practice site.">
 <meta name="theme-color" content="#fdecef">
@@ -102,6 +102,28 @@ body.playing #map{display:none}
 .keys button.w{font:600 14px Inter,sans-serif}
 .keys button:active,.chips button:active{transform:translateY(1px);filter:brightness(1.2)}
 
+/* compact phone editor + focus mode while typing (2026-12-28) */
+body:not(.wide) #code{font-size:14px;line-height:1.45;padding:8px 8px 32px 4px}
+body:not(.wide) #gut{font-size:14px;line-height:1.45;width:30px;padding:8px 5px 8px 0}
+body:not(.wide) .top .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.wide) .ebar{padding-top:6px;padding-bottom:6px}
+body:not(.wide) .ebar button{min-height:40px}
+body:not(.wide) .st{font-size:12px;padding-bottom:3px;min-height:0}
+body:not(.wide) .st.quiet{display:none}
+body:not(.wide) .chips{min-height:0;padding-top:5px;padding-bottom:5px}
+body:not(.wide) .chips:empty{display:none}
+body:not(.wide) .chips button{min-height:34px;font-size:14px;padding:0 11px}
+body:not(.wide) .keys{gap:5px;padding-top:5px}
+body:not(.wide) .keys button{min-height:40px;min-width:40px;font-size:16px;padding:0 8px}
+body.typing:not(.wide) .top,body.typing:not(.wide) .tabs,body.typing:not(.wide) .steps,body.typing:not(.wide) .st:not(.err){display:none!important}
+body.typing:not(.wide) .ebar{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px;background:var(--bg2);border-bottom:1px solid var(--line)}
+body.typing:not(.wide) .ebar button{min-height:36px;font-size:14px}
+body.typing:not(.wide) .ebar .ic{width:40px}
+body.typing:not(.wide) .keys{padding-bottom:5px}
+body.typing:not(.wide) #scout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;padding:4px 16px;font-size:13px}
+.ebar .kbd{display:none}
+body.typing:not(.wide) .ebar .kbd{display:inline-block}
+
 /* results */
 .t{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
 .t.ok{border-left-color:var(--good)}
@@ -193,6 +215,7 @@ body.playing #map{display:none}
         <button class="test" id="test">&#10003; Test all</button>
         <button class="ic" id="snips" aria-label="Recipe box">&#9776;</button>
         <button class="ic" id="undo" aria-label="Undo">&#8630;</button>
+        <button class="ic kbd" id="kbd" aria-label="Hide keyboard" title="Hide keyboard">&#8964;</button>
       </div>
       <div class="st pad" id="st">Warming up Python&#8230;</div>
       <div class="ed"><div id="gut" aria-hidden="true">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your Python code" placeholder="# write your Python here"></textarea></div>
@@ -239,6 +262,7 @@ function fit() {
   const h = vv ? vv.height : innerHeight, t = vv ? vv.offsetTop : 0;
   document.documentElement.style.setProperty('--vh', h + 'px');
   document.documentElement.style.setProperty('--vt', t + 'px');
+  document.body.classList.toggle('wide', innerWidth >= 900);
 }
 if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
 addEventListener('resize', fit); fit();
@@ -316,6 +340,18 @@ setInterval(() => { if (!document.body.classList.contains('playing')) return; co
 
 // ---------- editor ----------
 const ta = $('code');
+// focus mode: while the code keyboard is up on a phone, hide the header, tabs and status so the code gets the room
+let typingT = 0;
+function typing(on) {
+  clearTimeout(typingT);
+  if (on) { document.body.classList.add('typing'); fit(); return; }
+  typingT = setTimeout(() => { if (document.activeElement !== ta) { document.body.classList.remove('typing'); fit(); } }, 120);
+}
+ta.addEventListener('focus', () => typing(true));
+ta.addEventListener('blur', () => typing(false));
+$('kbd').addEventListener('mousedown', e => e.preventDefault());
+$('kbd').onclick = () => ta.blur();
+
 let errLine = 0;
 function gutter() {
   const n = ta.value.split('\n').length; let s = '';
@@ -466,7 +502,7 @@ $('snlist').onclick = e => {
 
 // ---------- Python engine (Brython, inlined; runs in a worker so a stuck loop can be stopped) ----------
 let W = null, ready = null, ok = false, mode = 'worker', seq = 0, waiting = {}, PAGE = null;
-const st = (t, bad) => { $('st').textContent = t; $('st').classList.toggle('err', !!bad); };
+const st = (t, bad) => { $('st').textContent = t; $('st').classList.toggle('err', !!bad); $('st').classList.toggle('quiet', !bad && /^Python ready( \(\d|$)/.test(t)); };
 const WSRC = () => BRY + `\n;(function(){var H=${JSON.stringify(HARN)};
 try{__BRYTHON__.runPythonSource(H+"\\nimport browser\\nbrowser.self.RUN = run\\n",{id:'harness'});postMessage({ready:1});}catch(e){postMessage({fail:String(e)});}
 self.onmessage=function(e){var d=e.data,r;try{r=self.RUN(d.code,d.stdin,d.files);r={out:String(r[0]),err:r[1]==null||r[1]===__BRYTHON__.builtins.None?null:String(r[1])};}catch(x){r={out:'',err:'Engine error: '+x};}r.id=d.id;postMessage(r);};})();`;
