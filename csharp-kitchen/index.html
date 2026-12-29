@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# Kitchen</title>
+<meta name="claude:search" content="A cozy browser game for learning C# for Godot, set in a magical night bakery. Players work through seven chapters of short coding challenges: predict the output, fill in the missing code, find the burnt line, and stack lines in the right order. Pixel-style titles on a deep plum background with cream recipe cards. Like a coding tutor or programming quiz game.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b1b3d">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="C# Kitchen">
+<style>
+:root{color-scheme:dark;--plum:#2b1b3d;--plum2:#3a2652;--wine:#6e3b45;--ember:#f0935b;--gold:#ffd36e;--cream:#fff4dc;--berry:#c2366f;--pink:#ff7aa8;--mint:#72d9b0;--teal:#2f8a72;--lav:#a77bf0;--ink:#2b1b3d;--mist:#e6ddf5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plum);color:var(--cream);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Jersey 15",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.02em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+code,pre,.code{font-family:"JetBrains Mono",ui-monospace,monospace}
+pre{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+
+header{background:linear-gradient(180deg,#1f1330,var(--plum));border-bottom:4px solid var(--wine)}
+.top{display:flex;align-items:center;gap:20px;padding-block:18px;flex-wrap:wrap}
+.top svg{width:84px;height:84px;flex:none;image-rendering:pixelated}
+.top h1{font-size:clamp(40px,6vw,60px);color:var(--gold)}
+.top p{margin:4px 0 0;color:var(--mist);max-width:60ch}
+.purse{margin-inline-start:auto;background:var(--plum2);border:2px solid var(--wine);border-radius:12px;padding:8px 14px;text-align:center}
+.purse b{display:block;font:400 34px "Jersey 15",sans-serif;color:var(--gold)}
+.purse span{font-size:13px;color:var(--mist)}
+
+nav{scrollbar-width:thin;scrollbar-color:var(--wine) transparent;display:flex;gap:10px;overflow-x:auto;padding:14px 0 16px;scroll-snap-type:x mandatory}
+nav button{flex:none;scroll-snap-align:start;width:150px;text-align:start;background:var(--plum2);color:var(--cream);border:2px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px}
+nav button[aria-current=true]{border-color:var(--gold);background:#4a3166}
+nav button small{display:block;color:var(--mist);font-size:13px}
+nav button strong{display:block;font-family:"Jersey 15",sans-serif;font-weight:400;font-size:21px;line-height:1.15;margin:2px 0 6px}
+.bar{height:6px;background:#1f1330;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint)}
+nav .mix strong{color:var(--pink)}
+
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding-block:20px 40px}
+@media(max-width:600px){.codebox,.chip{font-size:13px}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.card{order:-1}}
+
+.lesson{background:var(--plum2);border-radius:16px;padding:18px 20px;align-self:start}
+.lesson summary{list-style:none;cursor:pointer}
+.lesson summary::-webkit-details-marker{display:none}
+.lesson h2{font-size:34px;color:var(--gold)}
+.lesson .hint{font-size:13px;color:var(--mist);margin-top:4px}
+.lesson ul{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:12px}
+.lesson li p{margin:0 0 6px}
+.lesson pre{margin:0;background:#1f1330;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5}
+.ingame{margin-top:16px;border-top:2px dashed var(--wine);padding-top:12px;font-size:15px;color:var(--mist)}
+.ingame code{color:var(--ember)}
+
+.card{background:var(--cream);color:var(--ink);border-radius:16px;padding:20px;box-shadow:0 6px 0 var(--wine);align-self:start}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-weight:800;font-size:13px;background:var(--ink);color:var(--gold);border-radius:999px;padding:3px 10px}
+.dots{display:flex;gap:5px;margin-inline-start:auto;flex-wrap:wrap}
+.dots button{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink);background:#fff;padding:0}
+.dots button.s1{background:var(--ember)}.dots button.s2{background:var(--gold)}.dots button.s3{background:var(--mint)}
+.dots button[aria-current=true]{outline:3px solid var(--berry);outline-offset:1px}
+.card h3{font-size:30px;margin:4px 0 12px}
+.ask{margin:0 0 12px;font-weight:700}
+.codebox{font-family:"JetBrains Mono",ui-monospace,monospace;background:var(--plum);color:#f3e9ff;border-radius:10px;padding:12px 0;font-size:15px;line-height:1.6;overflow-x:auto}
+.ln{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+.bugline{width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;padding:2px 14px;min-height:36px;white-space:pre;display:block;border-left:4px solid transparent}
+.bugline:hover{background:#4a3166}
+.bugline.pick{border-left-color:var(--gold);background:#4a3166}
+.bugline.bad{border-left-color:var(--berry);background:#5a2240}
+.bugline.good{border-left-color:var(--mint);background:#1f4a3e}
+.k{color:#ff9fc4}.t{color:#8fd6ff}.s{color:#ddf59a}.n{color:var(--gold)}.c{color:#a99bc0;font-style:italic}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:14px}
+.opt{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 14px;min-height:48px;text-align:start;color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:15px;white-space:pre-wrap;box-shadow:0 3px 0 var(--ink)}
+.opt:hover{background:#fff9b0}
+.opt.bad{background:#ffd6e0;border-color:var(--berry);text-decoration:line-through}
+.opt.good{background:#c9f3e2;border-color:var(--teal)}
+.blank{font:inherit;font-size:16px;width:9ch;background:#fff9b0;color:var(--ink);border:0;border-bottom:3px solid var(--gold);border-radius:4px;padding:1px 4px;margin:0 1px}
+.blank.bad{background:#ffd6e0;border-color:var(--berry)}.blank.good{background:#c9f3e2;border-color:var(--teal)}
+
+.stack{display:grid;gap:12px;margin-top:4px}
+.zone{border:3px dashed var(--wine);border-radius:12px;padding:8px;min-height:70px;display:grid;gap:6px}
+.zone>p{margin:4px;color:var(--wine);font-size:14px}
+.chip{display:block;width:100%;text-align:start;white-space:pre;overflow-x:auto;background:var(--plum);color:#f3e9ff;border:0;border-radius:8px;padding:8px 12px;min-height:44px;font:15px "JetBrains Mono",monospace}
+.chip:hover{background:#4a3166}
+.zone.built{background:#f6e6c4}
+.lbl{font-weight:800;font-size:14px}
+
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.btn{background:var(--ember);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:10px 18px;min-height:48px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
+.btn.alt{background:#fff}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn[hidden]{display:none}
+.say{margin-top:16px;border-radius:12px;padding:12px 14px;display:none}
+.say.on{display:block}
+.say.ok{background:#c9f3e2;border:2px solid var(--teal)}
+.say.no{background:#ffe6ec;border:2px solid var(--berry)}
+.say b{display:block;font-family:"Jersey 15",sans-serif;font-weight:400;font-size:23px;margin-bottom:4px}
+.say code{background:rgba(43,27,61,.1);padding:0 4px;border-radius:4px}
+.cozy{font-size:13px;color:var(--wine);margin-top:14px}
+footer{color:var(--mist);font-size:13px;padding:0 0 30px}
+footer button{background:none;border:0;color:var(--pink);text-decoration:underline;min-height:44px}
+@media(prefers-reduced-motion:no-preference){.card{animation:pop .25s ease-out}@keyframes pop{from{transform:translateY(6px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <svg viewBox="0 0 21 21" aria-hidden="true" shape-rendering="crispEdges">
+      <rect x="3" y="4" width="15" height="15" fill="#6e3b45"/><rect x="4" y="5" width="13" height="2" fill="#b5584f"/>
+      <rect x="5" y="9" width="11" height="8" fill="#2b1b3d"/><rect x="6" y="10" width="9" height="6" fill="#1f1330"/>
+      <rect x="7" y="13" width="2" height="3" fill="#f0935b"/><rect x="9" y="11" width="2" height="5" fill="#ffd36e"/><rect x="11" y="12" width="2" height="4" fill="#f0935b"/><rect x="10" y="12" width="1" height="3" fill="#fff4dc"/>
+      <rect x="6" y="5" width="1" height="1" fill="#ffd36e"/><rect x="14" y="5" width="1" height="1" fill="#72d9b0"/>
+      <rect x="8" y="1" width="1" height="2" fill="#a77bf0"/><rect x="12" y="0" width="1" height="3" fill="#a77bf0"/><rect x="2" y="19" width="17" height="1" fill="#1f1330"/>
+    </svg>
+    <div>
+      <h1>C# Kitchen</h1>
+      <p>Bake your way through the C# you need for Kindle and Rise. No timers, no game over: a wrong answer just gives you a hint to try again.</p>
+    </div>
+    <div class="purse"><b id="pinches">0</b><span>Pinches earned</span></div>
+  </div>
+</header>
+<div class="wrap"><nav id="chapters" aria-label="Chapters"></nav></div>
+<main class="wrap">
+  <details class="lesson" id="lesson" open></details>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<footer class="wrap">Stars: 3 for a first try, 2 for a second, 1 after that. Progress is kept on this device only. Works offline once opened. <button id="reset">Start over</button></footer>
+
+<script>
+{
+const CH = [
+{
+  name:"Measuring Cups", sub:"Variables and types",
+  tips:[
+    {p:"A variable is a labelled jar. Its type says what fits inside.", c:'int eggs = 3;          // whole numbers\nfloat sugar = 2.5f;    // decimals (Godot loves float)\nstring name = "Ember Twist";\nbool isWarm = true;'},
+    {p:"<code>var</code> lets C# work out the type for you. The type still can't change later.", c:'var coins = 10;   // coins is an int forever'},
+    {p:"Put a <code>$</code> before a string to drop variables into it with <code>{ }</code>.", c:'Console.WriteLine($"{eggs} eggs left");'},
+    {p:"An int divided by an int throws away the remainder: <code>7 / 2</code> is <code>3</code>."}
+  ],
+  game:"Open <code>Scripts/Core/DataTypes.cs</code>: every recipe has <code>int SellPrice</code>, <code>string Name</code> and <code>bool FullMoonOnly</code>.",
+  qs:[
+    {t:"out", code:'int loaves = 7;\nint baskets = 2;\nConsole.WriteLine(loaves / baskets);', opts:["3.5","3","4","An error"], a:1, why:"Both numbers are <code>int</code>, so C# does whole-number division and drops the .5. Write <code>7f / 2</code> to get 3.5."},
+    {t:"fill", ask:"Pick the right type for each jar.", code:'⟦string⟧ name = "Ember Twist";\n⟦int⟧ price = 12;\n⟦bool⟧ isWarm = true;', alt:[["string","var"],["int","var"],["bool","var"]], why:"Text is <code>string</code>, whole numbers are <code>int</code>, true/false is <code>bool</code>. (<code>var</code> also works, since C# can tell from the value.)"},
+    {t:"out", code:'string pastry = "Bobble Pops";\nint count = 3;\nConsole.WriteLine($"{count} {pastry}");', opts:["{count} {pastry}","3 Bobble Pops","count pastry","3Bobble Pops"], a:1, why:"The <code>$</code> turns on interpolation, so each <code>{ }</code> is swapped for the variable's value. The space between them stays."},
+    {t:"bug", code:'float sugar = 2.5;\nint eggs = 3;\nConsole.WriteLine(sugar + eggs);', bug:0, why:"<code>2.5</code> on its own is a <code>double</code>, and C# won't squeeze a double into a float. Write <code>2.5f</code>. You'll type that little <code>f</code> a lot in Godot."},
+    {t:"out", code:'int coins = 10;\ncoins += 5;\ncoins--;\nConsole.WriteLine(coins);', opts:["15","14","16","9"], a:1, why:"<code>+= 5</code> makes it 15, then <code>--</code> takes away one: 14."},
+    {t:"fill", ask:"Make this print Stars: 5", code:'int stars = 5;\nstring msg = ⟦$⟧"Stars: {stars}";\nConsole.WriteLine(msg);', alt:[["$"]], why:"Without the <code>$</code> it would print the curly braces as plain text."},
+    {t:"out", code:'bool open = true;\nbool raining = false;\nConsole.WriteLine(open && !raining);', opts:["true","True","False","1"], a:1, why:"<code>!raining</code> flips false to true, and true <code>&&</code> true is true. C# prints bools with a capital letter: <code>True</code>."}
+  ]
+},
+{
+  name:"Oven Decisions", sub:"if, else and switch",
+  tips:[
+    {p:"<code>if</code> runs code only when its test is true. <code>else if</code> and <code>else</code> catch the rest.", c:'if (temp > 200) Burn();\nelse if (temp >= 180) Golden();\nelse StillDoughy();'},
+    {p:"Compare with <code>==</code>. A single <code>=</code> means \"put this in the jar\"."},
+    {p:"<code>&&</code> means both must be true. <code>||</code> means at least one."},
+    {p:"A switch expression picks one value from many.", c:'string treat = season switch\n{\n    Season.Bloomtide => "Scones",\n    _ => "Toast"   // _ means anything else\n};'}
+  ],
+  game:"<code>MiniGame.Create(string id)</code> in <code>Scripts/Baking/MiniGames/MiniGame.cs</code> is a switch expression that picks which mini game to start.",
+  qs:[
+    {t:"out", code:'int temp = 180;\nif (temp > 200)\n    Console.WriteLine("Burnt!");\nelse if (temp >= 180)\n    Console.WriteLine("Golden");\nelse\n    Console.WriteLine("Doughy");', opts:["Burnt!","Golden","Doughy","Golden\nDoughy"], a:1, why:"180 isn't more than 200, but it is <code>&gt;=</code> 180, so the second branch runs and the rest is skipped."},
+    {t:"bug", code:'int hearts = 4;\nif (hearts = 4)\n{\n    Console.WriteLine("Heart event!");\n}', bug:1, why:"<code>=</code> stores a value. To compare, use <code>==</code>: <code>if (hearts == 4)</code>. C# refuses to build this, which is kind of it."},
+    {t:"fill", ask:"Both things must be true to buy the second oven.", code:'if (coins >= 50 ⟦&&⟧ hearts >= 2)\n{\n    BuyOven();\n}', alt:[["&&"]], why:"<code>&&</code> needs both sides true. <code>||</code> would let you buy it with only one."},
+    {t:"out", code:'Season s = Season.Moontide;\nstring treat = s switch\n{\n    Season.Bloomtide => "Petal Scones",\n    Season.Moontide => "Fireside Toast",\n    _ => "Rimewheel Gougeres"\n};\nConsole.WriteLine(treat);', opts:["Petal Scones","Fireside Toast","Rimewheel Gougeres","Nothing"], a:1, why:"The switch finds the arm that matches <code>Season.Moontide</code>. <code>_</code> is only used when nothing else matches."},
+    {t:"out", code:'int stars = 2;\nstring label = stars >= 3 ? "Perfect" : "Good";\nConsole.WriteLine(label);', opts:["Perfect","Good","2","True"], a:1, why:"<code>test ? a : b</code> is a tiny if/else. The test is false, so you get the part after the colon."},
+    {t:"order", ask:"Stack these lines so the oven warns you when it's too hot.", code:'if (temp > 220)\n{\n    Console.WriteLine("Too hot!");\n}\nelse\n{\n    Console.WriteLine("Just right");\n}', why:"The test comes first, then its block in braces, then <code>else</code> with its own block."},
+    {t:"out", code:'bool cozyMode = true;\nint requests = 0;\nif (cozyMode || requests > 3)\n    Console.WriteLine("Take a break");\nelse\n    Console.WriteLine("Keep baking");', opts:["Take a break","Keep baking","Both","Nothing"], a:0, why:"<code>||</code> only needs one side true, and <code>cozyMode</code> is true. Rest is part of the job."}
+  ]
+},
+{
+  name:"Batch After Batch", sub:"Loops, arrays and lists",
+  tips:[
+    {p:"A <code>for</code> loop counts. Start at 0, keep going while the test is true, add 1 each time.", c:'for (int i = 0; i < 3; i++)\n    Bake(i);'},
+    {p:"<code>foreach</code> visits every item in a collection.", c:'foreach (string item in basket)\n    GD.Print(item);'},
+    {p:"Arrays have a fixed size and use <code>.Length</code>. A <code>List</code> can grow and uses <code>.Count</code>.", c:'int[] trays = { 4, 6, 8 };\nvar bakes = new List<string>();\nbakes.Add("Scone");'},
+    {p:"Counting starts at 0, so the first item is <code>[0]</code> and the last is <code>[Count - 1]</code>."}
+  ],
+  game:"<code>RecipeData</code> keeps its ingredients in a <code>List&lt;RecipePart&gt;</code>, and <code>BakeSession</code> loops over the mini game steps.",
+  qs:[
+    {t:"out", code:'for (int i = 0; i < 3; i++)\n{\n    Console.Write(i);\n}', opts:["123","012","0123","3"], a:1, why:"It starts at 0 and stops before 3. <code>Write</code> (not <code>WriteLine</code>) keeps them on one line."},
+    {t:"out", code:'var bakes = new List<string> { "Scone", "Tart" };\nbakes.Add("Pie");\nConsole.WriteLine(bakes.Count);', opts:["2","3","Pie","4"], a:1, why:"Two to start, <code>Add</code> puts one more on the end: 3."},
+    {t:"bug", code:'int[] trays = { 4, 6, 8 };\nfor (int i = 0; i <= trays.Length; i++)\n{\n    Console.WriteLine(trays[i]);\n}', bug:1, why:"<code>Length</code> is 3, so the last slot is <code>[2]</code>. With <code>&lt;=</code> the loop tries <code>trays[3]</code> and crashes with IndexOutOfRangeException. Use <code>&lt;</code>."},
+    {t:"fill", ask:"Visit every item in the basket.", code:'⟦foreach⟧ (string item in basket)\n{\n    Console.WriteLine(item);\n}', alt:[["foreach"]], why:"<code>foreach (type name in collection)</code> walks through every item, no counting needed."},
+    {t:"out", code:'int dough = 10;\nint rolls = 0;\nwhile (dough >= 3)\n{\n    dough -= 3;\n    rolls++;\n}\nConsole.WriteLine(rolls);', opts:["3","4","10","1"], a:0, why:"10 to 7, 7 to 4, 4 to 1. Then 1 isn't enough for another roll, so the loop stops after 3."},
+    {t:"order", ask:"Add up every price in the list.", code:'int total = 0;\nforeach (int price in prices)\n{\n    total += price;\n}\nConsole.WriteLine(total);', why:"Make the jar first, fill it inside the loop, and print once the loop is done."},
+    {t:"out", code:'var kids = new List<string> { "Rye", "Barley", "Millie" };\nConsole.WriteLine(kids[1]);', opts:["Rye","Barley","Millie","An error"], a:1, why:"Counting starts at 0: <code>[0]</code> is Rye, <code>[1]</code> is Barley."}
+  ]
+},
+{
+  name:"Recipe Methods", sub:"Methods, parameters, return",
+  tips:[
+    {p:"A method is a recipe you can reuse. Ingredients go in the brackets (parameters), and <code>return</code> hands back the result.", c:'static int SellPrice(int cost)\n{\n    return cost * 2;\n}'},
+    {p:"<code>void</code> means the method gives nothing back. It just does something."},
+    {p:"Short methods can use <code>=></code> instead of braces and return.", c:'static int Add(int a, int b) => a + b;'},
+    {p:"A parameter can have a default, so you can leave it out.", c:'static int Bake(int trays, int perTray = 6)'}
+  ],
+  game:"<code>public static MiniGame Create(string id) => ...</code> is a method that takes a string and returns a MiniGame.",
+  qs:[
+    {t:"out", code:'static int Double(int n)\n{\n    return n * 2;\n}\n\nConsole.WriteLine(Double(Double(3)));', opts:["6","12","9","3"], a:1, why:"The inside runs first: <code>Double(3)</code> is 6, then <code>Double(6)</code> is 12."},
+    {t:"fill", ask:"This method gives nothing back.", code:'static ⟦void⟧ SayHello(string name)\n{\n    Console.WriteLine($"Hi {name}!");\n}', alt:[["void"]], why:"It only prints, it doesn't return a value, so its return type is <code>void</code>."},
+    {t:"bug", code:'static int SellPrice(int cost)\n{\n    int price = cost * 2;\n}', bug:2, why:"The method promises an <code>int</code> but never returns one. Change it to <code>return cost * 2;</code>. C# says \"not all code paths return a value\"."},
+    {t:"out", code:'static int Bake(int trays, int perTray = 6)\n    => trays * perTray;\n\nConsole.WriteLine(Bake(2) + Bake(1, 4));', opts:["12","16","18","10"], a:1, why:"<code>Bake(2)</code> uses the default 6: 12. <code>Bake(1, 4)</code> is 4. Together 16."},
+    {t:"fill", ask:"Write the short arrow form.", code:'static int Add(int a, int b) ⟦=>⟧ a + b;', alt:[["=>"]], why:"<code>=></code> means \"return this\" for a one-line method."},
+    {t:"order", ask:"Build a method that checks if you can afford something.", code:'static bool CanAfford(int coins, int price)\n{\n    if (coins >= price)\n    {\n        return true;\n    }\n    return false;\n}', why:"The signature line, then the body. <code>return true</code> leaves early, so <code>return false</code> only runs when you can't afford it. (Shorter: <code>=> coins >= price;</code>)"},
+    {t:"out", code:'static void AddSugar(int cups)\n{\n    cups += 1;\n}\n\nint sugar = 2;\nAddSugar(sugar);\nConsole.WriteLine(sugar);', opts:["3","2","1","An error"], a:1, why:"An <code>int</code> is copied into the method. The copy changes, your <code>sugar</code> doesn't. Return the new value if you need it."}
+  ]
+},
+{
+  name:"Cookbook Classes", sub:"Classes, properties, enums",
+  tips:[
+    {p:"A class is a recipe card template. <code>new</code> bakes an object from it.", c:'public class Recipe\n{\n    public string Name { get; set; }\n    public int Price { get; set; }\n}\n\nvar twist = new Recipe { Name = "Ember Twist", Price = 12 };'},
+    {p:"A constructor runs when the object is made.", c:'public Townsfolk(string name) { Name = name; }'},
+    {p:"An <code>enum</code> is a fixed list of named choices. Under the hood they're numbers from 0."},
+    {p:"<code>: BaseClass</code> means \"is a kind of\". Classes are shared, so two variables can point at the same object."}
+  ],
+  game:"<code>public enum Season { Bloomtide, Embertide, Moontide, Frostide }</code> is in <code>DataTypes.cs</code>, and <code>PourWeigh : MiniGame</code> is a kind of mini game.",
+  qs:[
+    {t:"fill", ask:"Give the property a getter and a setter.", code:'public class Recipe\n{\n    public string Name { ⟦get⟧; ⟦set⟧; }\n}', alt:[["get"],["set"]], why:"<code>get</code> lets other code read it, <code>set</code> lets it change. <code>{ get; set; }</code> is everywhere in the game's data classes."},
+    {t:"out", code:'var twist = new Recipe { Name = "Ember Twist", Price = 12 };\ntwist.Price += 3;\nConsole.WriteLine(twist.Price);', opts:["12","15","3","Ember Twist"], a:1, why:"The object starts at 12 and <code>+= 3</code> makes it 15."},
+    {t:"bug", code:'public class Oven\n{\n    public int Temp { get; set; }\n}\n\nOven.Temp = 180;', bug:5, why:"<code>Oven</code> is the template, not an oven. Make one first: <code>var oven = new Oven();</code> then <code>oven.Temp = 180;</code>."},
+    {t:"out", code:'public enum Season { Bloomtide, Embertide, Moontide, Frostide }\n\nConsole.WriteLine((int)Season.Moontide);', opts:["3","2","Moontide","1"], a:1, why:"Enums count from 0: Bloomtide 0, Embertide 1, Moontide 2. That's why the game can do <code>season + 1</code> for the next season."},
+    {t:"order", ask:"Build a class with a constructor.", code:'public class Townsfolk\n{\n    public string Name { get; }\n    public Townsfolk(string name)\n    {\n        Name = name;\n    }\n}', why:"Class line and brace, the property, then the constructor (same name as the class, no return type)."},
+    {t:"out", code:'var a = new Recipe { Name = "Scone" };\nvar b = a;\nb.Name = "Tart";\nConsole.WriteLine(a.Name);', opts:["Scone","Tart","b","null"], a:1, why:"Classes aren't copied. <code>a</code> and <code>b</code> point at the same recipe card, so changing one changes both. Compare this with the sugar puzzle in Recipe Methods."},
+    {t:"fill", ask:"PourWeigh is a kind of MiniGame.", code:'public partial class PourWeigh ⟦:⟧ MiniGame\n{\n}', alt:[[":"]], why:"A colon means inheritance: PourWeigh gets everything MiniGame has, like <code>Finish(stars)</code>."}
+  ]
+},
+{
+  name:"The Pantry", sub:"Dictionaries, null and LINQ",
+  tips:[
+    {p:"A <code>Dictionary</code> looks things up by key, like a pantry label.", c:'var stock = new Dictionary<string, int>();\nstock["flour"] = 5;'},
+    {p:"Asking for a key that isn't there crashes. <code>TryGetValue</code> asks politely.", c:'if (stock.TryGetValue("eggs", out int n)) ...'},
+    {p:"<code>null</code> means \"no object\". <code>?.</code> skips if null, <code>??</code> gives a backup value."},
+    {p:"LINQ asks questions of a whole list. Add <code>using System.Linq;</code>", c:'prices.Where(p => p > 10).Count();\nrecipes.Any(r => r.Year == 1);'}
+  ],
+  game:"<code>Database.cs</code> keeps recipes in dictionaries by id, and the save file keeps hearts as <code>Dictionary&lt;string, int&gt;</code>.",
+  qs:[
+    {t:"out", code:'var stock = new Dictionary<string, int>();\nstock["flour"] = 5;\nstock["flour"] += 2;\nConsole.WriteLine(stock["flour"]);', opts:["5","7","2","flour"], a:1, why:"The key <code>\"flour\"</code> holds 5, then <code>+= 2</code> makes it 7."},
+    {t:"bug", code:'var stock = new Dictionary<string, int>();\nstock["eggs"] = 3;\nConsole.WriteLine(stock["butter"]);', bug:2, why:"There's no <code>\"butter\"</code> key, so this throws KeyNotFoundException. Use <code>TryGetValue</code> or <code>GetValueOrDefault</code>."},
+    {t:"fill", ask:"Check the pantry without crashing.", code:'if (stock.⟦TryGetValue⟧("butter", out int amount))\n{\n    Console.WriteLine(amount);\n}', alt:[["TryGetValue"]], why:"<code>TryGetValue</code> returns true and fills <code>amount</code> if the key exists, and false if it doesn't."},
+    {t:"out", code:'string nickname = null;\nConsole.WriteLine(nickname ?? "Friend");', opts:["null","Friend","nickname","An error"], a:1, why:"<code>??</code> says \"use the left side, unless it's null, then use the right side\"."},
+    {t:"out", code:'var prices = new List<int> { 12, 30, 8, 45 };\nConsole.WriteLine(prices.Where(p => p > 10).Count());', opts:["4","3","2","87"], a:1, why:"<code>Where</code> keeps 12, 30 and 45. <code>Count()</code> counts them: 3."},
+    {t:"fill", ask:"Is there at least one Year 1 recipe?", code:'bool hasYear1 = recipes.⟦Any⟧(r => r.Year == 1);', alt:[["Any","Exists"]], why:"<code>Any</code> returns true as soon as one item passes the test. (<code>Exists</code> does the same on a List.)"},
+    {t:"out", code:'Recipe found = recipes.FirstOrDefault(r => r.Name == "Moon Jelly");\n// no recipe is called Moon Jelly\nConsole.WriteLine(found?.Price ?? 0);', opts:["null","0","An error","Moon Jelly"], a:1, why:"No match, so <code>found</code> is null. <code>?.</code> skips <code>.Price</code> instead of crashing, and <code>??</code> gives 0."}
+  ]
+},
+{
+  name:"Godot Kitchen", sub:"Nodes, Export, signals",
+  tips:[
+    {p:"Every Godot C# script is a <code>partial</code> class that extends a node type.", c:'public partial class Oven : Node\n{\n    public override void _Ready() { GD.Print("Hi"); }\n}'},
+    {p:"<code>_Ready()</code> runs once when the node joins the scene. <code>_Process(double delta)</code> runs every frame; <code>delta</code> is the seconds since the last one."},
+    {p:"<code>[Export]</code> shows a property in the Inspector. <code>GetNode&lt;T&gt;(\"Path\")</code> finds a child node."},
+    {p:"Signals and C# events tell other code \"this just happened\".", c:'[Signal] public delegate void BakedEventHandler();\nEmitSignal(SignalName.Baked);'}
+  ],
+  game:"<code>Scripts/Core/GameEvents.cs</code> is full of events like <code>Action&lt;string&gt; Toast</code>, and every mini game overrides <code>_Ready()</code>.",
+  qs:[
+    {t:"fill", ask:"Godot needs one extra word on every C# script class.", code:'public ⟦partial⟧ class Oven : Node\n{\n    public override void _Ready()\n    {\n        GD.Print("Oven ready!");\n    }\n}', alt:[["partial"]], why:"Godot writes the other half of the class for you behind the scenes, so yours must be <code>partial</code>. Forgetting it is the most common Godot C# error."},
+    {t:"out", ask:"How often does this method run?", code:'public override void _Process(double delta)\n{\n    _timer += delta;\n}', opts:["Once, when the node is ready","Every frame","Only when you call it","When a key is pressed"], a:1, why:"<code>_Process</code> runs every frame. Adding <code>delta</code> each time makes <code>_timer</code> count real seconds."},
+    {t:"bug", code:'public partial class Bakery : Node\n{\n    private Label _coins;\n\n    public override void _Ready()\n    {\n        _coins.Text = "0 coins";\n    }\n}', bug:6, why:"<code>_coins</code> was never given a node, so it's null and this line throws NullReferenceException. First: <code>_coins = GetNode&lt;Label&gt;(\"CoinsLabel\");</code>"},
+    {t:"fill", ask:"Show this in the Inspector so you can tweak it without code.", code:'[⟦Export⟧] public int BakeMinutes { get; set; } = 120;', alt:[["Export"]], why:"<code>[Export]</code> is an attribute. Godot puts the property in the Inspector after you build."},
+    {t:"fill", ask:"Find the child node that shows text.", code:'var coins = GetNode<⟦Label⟧>("CoinsLabel");\ncoins.Text = "12 coins";', alt:[["Label","RichTextLabel"]], why:"The type in <code>&lt; &gt;</code> must match the node's type. A <code>Label</code> shows plain text."},
+    {t:"order", ask:"Declare a signal and fire it when a bake finishes.", code:'[Signal]\npublic delegate void BakingFinishedEventHandler(string recipeId);\nprivate void FinishBake()\n{\n    EmitSignal(SignalName.BakingFinished, "ember_twist");\n}', why:"The <code>[Signal]</code> attribute sits on the delegate, whose name must end in EventHandler. Godot then makes <code>SignalName.BakingFinished</code> for you."},
+    {t:"out", code:'public static Action<string> Toast;\n\nToast += msg => GD.Print("Toast: " + msg);\nToast += msg => GD.Print("Log: " + msg);\nToast?.Invoke("Fresh bread!");', opts:["Toast: Fresh bread!","Log: Fresh bread!","Toast: Fresh bread!\nLog: Fresh bread!","Nothing"], a:2, why:"<code>+=</code> adds listeners, and <code>Invoke</code> calls every one in order. This is how <code>GameEvents.Toast</code> works in your game."}
+  ]
+}
+];
+
+const TYPE = {out:"Oven peek", fill:"Fill the recipe", bug:"Find the burnt line", order:"Stack the layers"};
+const TITLE = {out:"What comes out of the oven?", fill:"Fill in the missing ingredients", bug:"Tap the line that burns the batch", order:"Stack the lines in the right order"};
+const KW = new Set("int float double string bool var void static public private protected class new return if else for foreach while in switch true false null override partial enum get set out using".split(" "));
+const TY = new Set("Console List Dictionary Recipe Oven Season Townsfolk Node Label GD Action MiniGame PourWeigh Bakery RichTextLabel SignalName Export Signal".split(" "));
+
+const $ = i => document.getElementById(i);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const hl = line => {
+  let out = "", re = /(\/\/.*$)|(\$?"(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?f?\b)|([A-Za-z_]\w*)|([\s\S])/g, m;
+  while ((m = re.exec(line))) {
+    if (m[1]) out += `<span class="c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="n">${m[3]}</span>`;
+    else if (m[4]) out += KW.has(m[4]) ? `<span class="k">${m[4]}</span>` : TY.has(m[4]) ? `<span class="t">${m[4]}</span>` : m[4];
+    else out += esc(m[5]);
+  }
+  return out;
+};
+const block = code => code.split("\n").map(l => `<span class="ln">${hl(l)}</span>`).join("");
+
+let S;
+try { S = JSON.parse(localStorage.getItem("kr-csharp-v1")) || {}; } catch (e) { S = {}; }
+S.done = S.done || {}; S.ch = S.ch ?? 0; S.q = S.q ?? 0;
+let tries = 0, solved = false, picked = [], mixList = null;
+const save = () => { try { localStorage.setItem("kr-csharp-v1", JSON.stringify(S)); } catch (e) {} };
+window.claude?.hot?.snapshot?.(() => ({ch:S.ch, q:S.q}));
+
+const key = (c, q) => c + "-" + q;
+const total = () => Object.values(S.done).reduce((a, b) => a + b, 0);
+const cur = () => mixList ? mixList[S.q] : [S.ch, S.q];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function drawNav() {
+  $("chapters").innerHTML = CH.map((c, i) => {
+    const n = c.qs.filter((_, q) => S.done[key(i, q)]).length;
+    return `<button data-ch="${i}" aria-current="${!mixList && S.ch === i}"><small>Chapter ${i + 1}</small><strong>${c.name}</strong><span class="bar"><i style="width:${n / c.qs.length * 100}%"></i></span></button>`;
+  }).join("") + `<button class="mix" data-ch="mix" aria-current="${!!mixList}"><small>Practice</small><strong>Mixed batch</strong><span class="bar"><i style="width:0"></i></span></button>`;
+  $("pinches").textContent = total();
+}
+
+function drawLesson() {
+  const c = CH[cur()[0]];
+  $("lesson").innerHTML = `<summary><h2>${c.name}</h2><div class="hint">${c.sub} · recipe card (tap to fold)</div></summary>
+  <ul>${c.tips.map(t => `<li><p>${t.p}</p>${t.c ? `<pre class="code">${block(t.c)}</pre>` : ""}</li>`).join("")}</ul>
+  <div class="ingame"><b>In your game:</b> ${c.game}</div>`;
+}
+
+function drawCard() {
+  const [ci, qi] = cur(), c = CH[ci], q = c.qs[qi];
+  tries = 0; solved = false; picked = [];
+  const count = mixList ? mixList.length : c.qs.length;
+  const dots = mixList
+    ? mixList.map((x, i) => `<button data-dot="${i}" aria-label="Question ${i + 1}" class="s${S.done[key(...x)] || 0}" aria-current="${i === S.q}"></button>`).join("")
+    : c.qs.map((_, i) => `<button data-dot="${i}" aria-label="Question ${i + 1}" class="s${S.done[key(ci, i)] || 0}" aria-current="${i === qi}"></button>`).join("");
+  let body = "";
+  if (q.t === "out") {
+    body = `${q.ask ? `<p class="ask">${q.ask}</p>` : ""}<div class="codebox">${block(q.code)}</div>
+      <div class="opts">${q.opts.map((o, i) => `<button class="opt" data-opt="${i}">${esc(o)}</button>`).join("")}</div>`;
+  } else if (q.t === "fill") {
+    let b = 0;
+    const lines = q.code.split("\n").map(l => {
+      const parts = l.split(/⟦(.+?)⟧/);
+      let h = "";
+      parts.forEach((p, i) => { h += i % 2 ? `<input class="blank" id="b${b}" data-b="${b++}" aria-label="Blank ${b}" autocomplete="off" autocapitalize="off" spellcheck="false" size="${Math.max(4, p.length + 1)}">` : hl(p); });
+      return `<span class="ln">${h}</span>`;
+    });
+    body = `<p class="ask">${q.ask}</p><div class="codebox">${lines.join("")}</div>
+      <div class="row"><button class="btn" id="check">Check</button></div>`;
+  } else if (q.t === "bug") {
+    body = `<p class="ask">Something here won't bake. Tap the line causing it.</p><div class="codebox">${q.code.split("\n").map((l, i) => `<button class="bugline" data-line="${i}">${hl(l) || " "}</button>`).join("")}</div>`;
+  } else {
+    q.pool = shuffle(q.code.split("\n").map((l, i) => ({l, i})));
+    if (q.pool.every((x, i) => x.i === i)) q.pool.reverse();
+    body = `<p class="ask">${q.ask}</p><div class="stack">
+      <div><div class="lbl">Your stack</div><div class="zone built" id="built"><p>Tap lines below to add them here, top to bottom.</p></div></div>
+      <div><div class="lbl">Lines to use</div><div class="zone" id="pool"></div></div></div>
+      <div class="row"><button class="btn" id="check">Check</button><button class="btn alt" id="clear">Clear</button></div>`;
+  }
+  const last = S.q >= count - 1;
+  $("card").innerHTML = `<div class="meta"><span class="tag">${TYPE[q.t]}</span><span class="tag">${mixList ? CH[ci].name : `Question ${qi + 1} of ${count}`}</span>
+    <div class="dots">${dots}</div></div><h3>${TITLE[q.t]}</h3>${body}
+    <div class="say" id="say"></div>
+    <div class="row"><button class="btn alt" id="prev" ${S.q === 0 ? "hidden" : ""}>Back</button><button class="btn" id="next" hidden>${last ? (mixList ? "New mixed batch" : ci < CH.length - 1 ? "Next chapter" : "Mixed batch") : "Next"}</button><button class="btn alt" id="skip">Skip for now</button></div>
+    <p class="cozy">Cozy rule: there's no way to fail. Read the hint and try again.</p>`;
+  if (q.t === "order") drawOrder(q);
+}
+
+function drawOrder(q) {
+  const used = new Set(picked);
+  $("pool").innerHTML = q.pool.map((x, i) => used.has(i) ? "" : `<button class="chip" data-pool="${i}">${hl(x.l)}</button>`).join("") || `<p>All lines placed. Press Check.</p>`;
+  $("built").innerHTML = picked.length ? picked.map((p, i) => `<button class="chip" data-built="${i}" aria-label="Remove line">${hl(q.pool[p].l)}</button>`).join("") : `<p>Tap lines below to add them here, top to bottom.</p>`;
+}
+
+function say(ok, extra) {
+  const [ci, qi] = cur(), q = CH[ci].qs[qi], el = $("say");
+  el.className = "say on " + (ok ? "ok" : "no");
+  if (ok) {
+    const stars = tries <= 1 ? 3 : tries === 2 ? 2 : 1, k = key(ci, qi);
+    S.done[k] = Math.max(S.done[k] || 0, stars); save();
+    el.innerHTML = `<b>${["", "Baked!", "Golden brown!", "Perfect bake!"][stars]} ${stars} star${stars > 1 ? "s" : ""}</b>${q.why}`;
+    solved = true; $("next").hidden = false; $("skip").hidden = true; drawNav();
+    document.querySelectorAll(".dots button")[S.q].className = "s" + S.done[k];
+    $("next").focus({preventScroll:true});
+  } else {
+    el.innerHTML = `<b>${tries >= 2 ? "Here's the secret ingredient" : "Not quite, try again"}</b>${extra || ""}${tries >= 2 ? " " + q.why : ""}`;
+  }
+}
+
+function go(i) {
+  const count = mixList ? mixList.length : CH[S.ch].qs.length;
+  if (i >= count) {
+    if (mixList) return startMix();
+    if (S.ch < CH.length - 1) { S.ch++; S.q = 0; } else return startMix();
+  } else S.q = Math.max(0, i);
+  save(); render(); $("card").scrollIntoView({block:"nearest"});
+}
+
+function startMix() {
+  const all = [];
+  CH.forEach((c, ci) => c.qs.forEach((_, qi) => all.push([ci, qi])));
+  const weak = all.filter(x => (S.done[key(...x)] || 0) < 3);
+  mixList = shuffle(weak.length >= 8 ? weak : all).slice(0, 8);
+  S.q = 0; render();
+}
+
+function render() { drawNav(); drawLesson(); drawCard(); }
+if (matchMedia("(max-width:900px)").matches) $("lesson").open = false;
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const [ci, qi] = cur(), q = CH[ci].qs[qi];
+  if (t.dataset.ch) {
+    if (t.dataset.ch === "mix") return startMix();
+    mixList = null; S.ch = +t.dataset.ch;
+    const first = CH[S.ch].qs.findIndex((_, i) => !S.done[key(S.ch, i)]);
+    S.q = first < 0 ? 0 : first; save(); return render();
+  }
+  if (t.dataset.dot) return go(+t.dataset.dot);
+  if (t.id === "next") return go(S.q + 1);
+  if (t.id === "prev") return go(S.q - 1);
+  if (t.id === "skip") return go(S.q + 1);
+  if (t.id === "reset") { if (t.dataset.sure) { S = {done:{}, ch:0, q:0}; mixList = null; save(); t.textContent = "Start over"; delete t.dataset.sure; return render(); } t.dataset.sure = 1; t.textContent = "Tap again to erase all stars"; return; }
+  if (solved) return;
+  if (t.dataset.opt) {
+    tries++;
+    if (+t.dataset.opt === q.a) { t.classList.add("good"); document.querySelectorAll(".opt").forEach(b => b.disabled = true); say(true); }
+    else { t.classList.add("bad"); t.disabled = true; say(false, "Trace it line by line, like following a recipe."); }
+  }
+  if (t.dataset.line) {
+    tries++;
+    document.querySelectorAll(".bugline").forEach(b => b.classList.remove("pick"));
+    if (+t.dataset.line === q.bug) { t.classList.add("good"); say(true); }
+    else { t.classList.add("bad"); say(false, "That line looks fine. Which one would C# complain about, or crash on?"); }
+  }
+  if (t.dataset.pool) { picked.push(+t.dataset.pool); drawOrder(q); }
+  if (t.dataset.built) { picked.splice(+t.dataset.built, 1); drawOrder(q); }
+  if (t.id === "clear") { picked = []; drawOrder(q); }
+  if (t.id === "check" && q.t === "fill") {
+    tries++;
+    let ok = true, caseHint = false;
+    q.alt.forEach((acc, i) => {
+      const inp = $("b" + i), v = inp.value.trim();
+      const good = acc.includes(v);
+      if (!good && acc.some(a => a.toLowerCase() === v.toLowerCase())) caseHint = true;
+      inp.classList.toggle("good", good); inp.classList.toggle("bad", !good);
+      ok = ok && good;
+    });
+    if (ok) { document.querySelectorAll(".blank").forEach(b => b.readOnly = true); say(true); }
+    else say(false, caseHint ? "So close! C# cares about capital letters." : "Look at the recipe card on the left for a clue.");
+  }
+  if (t.id === "check" && q.t === "order") {
+    const lines = q.code.split("\n");
+    if (picked.length < lines.length) { $("say").className = "say on no"; $("say").innerHTML = "<b>Still some lines left</b>Use every line before checking."; return; }
+    tries++;
+    const ok = picked.every((p, i) => q.pool[p].l === lines[i]);
+    if (ok) say(true);
+    else {
+      const firstBad = picked.findIndex((p, i) => q.pool[p].l !== lines[i]);
+      say(false, `The first ${firstBad} line${firstBad === 1 ? " is" : "s are"} right. Line ${firstBad + 1} is where it goes wrong.`);
+    }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.classList?.contains("blank")) { e.preventDefault(); $("check")?.click(); }
+});
+
+const start = d => { if (d && typeof d.ch === "number" && CH[d.ch]) { S.ch = d.ch; S.q = Math.min(d.q || 0, CH[d.ch].qs.length - 1); } if (!CH[S.ch]) S.ch = 0; if (S.q >= CH[S.ch].qs.length) S.q = 0; render(); };
+const h = window.claude?.hot;
+h?.ready ? h.ready(start) : start(h?.data ?? {});
+}
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>
