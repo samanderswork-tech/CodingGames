@@ -1,5 +1,6 @@
 // Service worker: saves every file the first time you open the game,
 // so it keeps working with no internet (phone or computer).
+// It only touches its own caches, so the Python games next door keep theirs.
 // When you change any file, bump VERSION so devices pick up the new copy.
 const VERSION = "csharp-kitchen-v1";
 const FILES = [
@@ -14,7 +15,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("csharp-kitchen-") && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

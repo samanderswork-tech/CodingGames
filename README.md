@@ -1,7 +1,8 @@
 # CodingGames
 
-Practice games for learning to code. Play them at
-https://samanderswork-tech.github.io/CodingGames/
+Practice games for learning to code. The site is served from the `gh-pages`
+branch: Python games at https://samanderswork-tech.github.io/CodingGames/ and
+C# Kitchen at https://samanderswork-tech.github.io/CodingGames/csharp-kitchen/
 
 ## C# Kitchen
 
@@ -24,5 +25,5 @@ Your stars are saved on each device separately.
 ### Changing the game
 
 All questions live in the `CH` list near the bottom of `csharp-kitchen/index.html`.
-After changing any file, bump `VERSION` in `csharp-kitchen/sw.js`
+After changing any file, copy the `csharp-kitchen/` folder to the `gh-pages` branch and bump `VERSION` in `csharp-kitchen/sw.js`
 (for example `csharp-kitchen-v2`) so installed copies download the update.
